@@ -2,166 +2,197 @@
 
 <p align="center">
   <strong>Training–Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey</strong><br>
-  Quantized rollouts · Numerical alignment · Learning under mismatch
 </p>
 
 <p align="center">
-  <strong>Zunhai Su<sup>1</sup> · Wei Wu<sup>2</sup> · Yifan Zhang<sup>2</sup> · Chao Zhang<sup>2</sup><br>
-  Yuxuan Sun<sup>2</sup> · Jianchao Tan<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Ngai Wong<sup>1</sup></strong><br>
-  <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan
+  Zunhai Su<sup>1,*</sup> · Wei Wu<sup>2</sup> · Yifan Zhang<sup>2</sup> · Chao Zhang<sup>2</sup><br>
+  Yuxuan Sun<sup>2</sup> · Jianchao Tan<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Ngai Wong<sup>1,*</sup><br>
+  <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan<br>
+  <sup>*</sup>Corresponding authors &nbsp; <a href="mailto:zunhai.su@connect.hku.hk">Zunhai Su</a> · <a href="mailto:nwong@eee.hku.hk">Ngai Wong</a>
 </p>
 
 <p align="center">
-  <img src="figures/status.svg" alt="Survey · Curated reading · CC BY-SA 4.0" width="570">
-</p>
-
-<p align="center">
-  <a href="Survey.pdf"><strong>Read the survey PDF</strong></a> &nbsp;·&nbsp;
-  <a href="papers/README.md"><strong>Reading library</strong></a> &nbsp;·&nbsp;
-  <a href="#paper-catalog">All papers</a> &nbsp;·&nbsp;
-  <a href="docs/MEASUREMENTS.md">Measurements</a> &nbsp;·&nbsp;
+  <a href="Survey.pdf"><strong>Read the survey</strong></a> &nbsp;·&nbsp;
+  <a href="https://raw.githubusercontent.com/ZunhaiSu/awesome-low-precision-rl/main/Survey.pdf">Download PDF</a> &nbsp;·&nbsp;
+  <a href="https://www.preprints.org/manuscript/202610.2922">Preprint</a> &nbsp;·&nbsp;
+  <a href="#paper-catalog">Paper catalog</a> &nbsp;·&nbsp;
+  <a href="papers/README.md">Reading library</a> &nbsp;·&nbsp;
   <a href="#citation">Cite</a>
 </p>
 
-Quantized rollouts can reduce generation cost, but the sampler and learner may assign different probabilities to the same token even with identical parameters and histories. This training–rollout mismatch can distort gradient estimation and policy updates. The survey organizes recent approaches by intervention target: **numerical design** aligns computation or preserves fidelity and update visibility; **learning under residual mismatch** corrects estimation or controls updates. It compares mismatch measurements and learning results across policy pairs, numerical settings, and training horizons. Open problems include lower-cost mitigation, sustained policy improvement, and evaluation at matched quality or end-to-end cost.
+**A rollout can be off-policy before the first gradient step.** Even at the same checkpoint, the sampler and learner can assign different probabilities to the same token. When does that discrepancy change what the model learns?
 
 <p align="center">
-  <img src="figures/overview.svg" alt="Survey overview: numerical design and learning under residual mismatch in the rollout–learning loop" width="760">
+  <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="900" alt="A positive-advantage token has ratio 1.30 against the sampler and 1.00 against the frozen learner. Only the first lies on the clipping plateau."></a>
 </p>
+
+**How to read Figure 1.** The numbers are illustrative. For one token with advantage +1, the sampler assigns probability 0.50 and the learner assigns 0.65. The learner-to-sampler ratio is **0.65 / 0.50 = 1.30**. Clipping that ratio at **1.20** puts the term on the flat part of the curve, so its gradient is zero.
+
+- **A · Numerical design** changes how the engines compute probabilities. If aligned rounding brought the learner probability to 0.55, the ratio would fall to **1.10**. Preserving small weight updates is a separate goal and need not narrow the gap.
+- **B · Learning under residual mismatch** changes how the scores enter the update. Keep 0.65 and 0.50. Use **1.30** as a detached sampling weight at the first step and clip the ratio to the frozen learner, initially **0.65 / 0.65 = 1.00**. The term remains active even though the probability gap is unchanged.
 
 ## Contents
 
-[Start here](#start-here) · [Scope](#scope) · [Development](#development-timeline) · [Taxonomy](#taxonomy) · [Measurements](#measuring-mismatch) · [Method comparisons](#comparing-methods) · [Findings](#research-findings) · [Reading routes](#reading-routes) · [Paper catalog](#paper-catalog) · [Contribute](#contribute) · [Citation](#citation)
+[Start here](#start-here) · [Taxonomy](#taxonomy) · [Timeline](#development-timeline) · [Measurements](#measuring-mismatch) · [Findings](#research-findings) · [Methods](#comparing-methods) · [Reading routes](#reading-routes) · [Papers](#paper-catalog) · [Contribute](#contribute)
 
 ## Start here
 
-| Your focus | Entry point |
-|---|---|
-| Learn the background | Survey §§2–3: GRPO policy roles, numerical mismatch, and its effects on learning. |
-| Read the key papers | [Core reading route](papers/README.md#core-reading), then the [mechanism-specific routes](#reading-routes). |
-| Understand the classification | [Two families and four intervention classes](#taxonomy), with the complete [classification guide](docs/TAXONOMY.md). |
-| Interpret reported measurements | [Measurement guide](docs/MEASUREMENTS.md), [source-linked evidence](docs/EVIDENCE.md), and [comparison records](docs/COMPARISONS.md). |
+The [42-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
 
-The [numbered reading library](papers/README.md) groups papers by topic and preserves their reading order. Survey roles describe each work's contribution to the synthesis; the core route draws from both topic folders.
+| Section | Pages | Question |
+|---|---:|---|
+| 1 · Introduction | 3 | How can synchronized weights produce an off-policy sample? |
+| 2 · Sources of training–rollout mismatch | 4–5 | How can we separate arithmetic differences from stale weights and decoding choices? |
+| 3 · How mismatch changes policy updates | 5–10 | Which tokens still contribute to the gradient? |
+| 4 · Interventions in low-precision RL | 10–20 | Which operations change the scores, and which change the update? |
+| 5 · Evidence on learning and end-to-end cost | 20–26 | Which gains persist across tasks, scoring rules and training budgets? |
+| 6 · Open questions and conclusion | 27 | What would establish sustained improvement at lower cost? |
 
-## Scope
-
-The collection focuses on the interface between the numerical policy that generates a rollout and the computation used to learn from it. It covers weight, activation, and KV-cache quantization; low precision on one or both endpoints; and closely related work on training–inference mismatch (TIM).
-
-Direct low-precision methods and systems form the core of the collection, supported by work on policy-gradient estimation and general training–inference mismatch. Quantization-assisted exploration provides a related boundary case. The [paper catalog](#paper-catalog) distinguishes these roles.
-
-The survey synthesizes primary-source methods and within-study results. The [neighboring-survey comparison](docs/RELATED_WORK.md#scope-among-surveys) distinguishes this focus from broader rollout lifecycle and efficiency reviews. Numerical formats, architectures, collection protocols, and evaluation rules are recorded alongside the findings. General PTQ, low-precision pretraining, and broader rollout acceleration provide context where they explain this interface.
-
-<details>
-<summary><strong>Survey organization: eight sections</strong></summary>
-
-| Section | Purpose |
-|---|---|
-| 1. Introduction and Scope | Motivate the learner–sampler interface and define the review boundary. |
-| 2. Background and Problem Formulation | Separate policy roles, execution mismatch, decoding, and staleness. |
-| 3. How Execution Mismatch Affects Learning | Trace probability differences through estimation, clipping, and feedback. |
-| 4. Numerical Design and Execution Alignment | Compare computation alignment, fidelity control, and update visibility. |
-| 5. Learning under Residual Mismatch | Explain estimator correction and update control, with complementary scheduling and composition. |
-| 6. Evidence Synthesis and System Trade-offs | Connect published learning outcomes to evidence and system cost. |
-| 7. Open Problems | Develop priorities in sustained stability, composition, mitigation cost, stateful execution, and transfer. |
-| 8. Conclusion | Bring numerical fidelity and learning correction into one perspective. |
-
-Appendices collect the paper mapping, source selection, assumptions, terminology, measurement practices, and illustrative examples.
-
-</details>
-
-## Development timeline
-
-<img src="figures/timeline.svg" alt="Research timeline of representative quantized-rollout methods, with author institutions and a curved chronological spine" width="100%">
-
-Representative milestones follow first public release; chronology does not imply direct technical inheritance. Brief labels highlight selected mechanisms, while marks identify author institutions or teams, with up to three per work. The [figure notes](docs/FIGURES.md#timeline-affiliations-and-organization-marks) give affiliations and mark sources; the [paper catalog](#paper-catalog) provides complete titles and links.
+Appendix A indexes the studies. Appendices B–D cover selection, trajectory probabilities and notation. Appendix E compares measurement practices. Appendix F derives the clipping and centering examples.
 
 ## Taxonomy
 
-<img src="figures/taxonomy.svg" alt="Component taxonomy of low-precision RL" width="100%">
+We classify **operations within methods**. Of the 29 primary studies in Table 15, 15 contribute to multiple branches and five span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision.
 
-Three views connect each method to its experimental results: **mismatch source → intervention target → tested setting**. The source explains why probabilities differ, the target determines the method class, and the setting defines the conditions under which it was evaluated.
+<p align="center">
+  <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
+</p>
 
-**A · Numerical design** changes numerical execution: A1 targets agreement across the two paths; A2 preserves fidelity within a path or the visibility of parameter updates after quantization. **B · Learning under residual mismatch** manages its effect on learning: correct gradient estimation (B1), or control update influence and acceptance (B2). B can preserve useful learning without shrinking the policy gap. The families can be combined within one system.
+| Intervention | What to compare | Examples |
+|---|---|---|
+| **A1 · Alignment** | Compare the two engines on the same token, prefix and checkpoint. | [Jet-RL](https://arxiv.org/abs/2601.14243v2), [TRACE](https://arxiv.org/abs/2610.07767v2), [IsoExec](https://arxiv.org/abs/2612.27534v1) |
+| **A2 · Fidelity** | Compare quantized values or exported updates with a higher-precision reference. | [QuRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html), [KV4-RL](https://arxiv.org/abs/2610.14448v1), [Draw Once](https://arxiv.org/abs/2611.39082v1) |
+| **B1 · Estimation** | Check how weighting or centering changes the gradient estimate at a fixed prefix. | [AIS](https://arxiv.org/abs/2605.13907v1), [Score Centering](https://arxiv.org/abs/2609.20807v1), [Sampler Replay](https://arxiv.org/abs/2611.41862v1) |
+| **B2 · Update control** | Check which token contributions or candidate updates the learner accepts. | [TRIAGE](https://arxiv.org/abs/2610.07043v2), [QaRL](https://aclanthology.org/2026.findings-acl.841/), [MIPU](https://arxiv.org/abs/2606.29526v1) |
 
-| Code | Intervention | Main discussion | Representative components |
-|---|---|---|---|
-| A1 | Align computation between learner and rollout | §4.1 | Jet-RL; QaRL QAT; QUADS weight QAT; TRACE; Miles; QATFactory QARL; R3/TBIK as background |
-| A2 | Preserve numerical fidelity and update visibility | §4.2 | QuRL UAQ; QUADS RAC; FP8-RL calibration; KV4-RL protection; Rollout-ResQ; Miles precision exceptions |
-| B1 | Correct gradient estimation | §5.1 | FlashRL/TIS; AIS; CIS; Score Centering; baseline/centering theory |
-| B2 | Control policy-update influence | §5.2 | QuRL ACR; QaRL TBPO; Calibrated Clipping; P3O; DRPO; MIPU; ACRL; TRIAGE; DPPO as background |
+## Development timeline
 
-Format, W/A/KV target, architecture, adaptation, and collection schedule are **configuration labels**. Scheduling S (§5.3) is a cross-family complement. QeRL marks the exploration boundary; VeXact supplies a diagnostic reference.
+<p align="center">
+  <a href="figures/readme/timeline.png"><img src="figures/readme/timeline.png" width="900" alt="Selected methods by first public release, with representative interventions and up to three institutional marks per study."></a>
+</p>
 
-B2 separates the decision rule, its control signal, and its application unit. Batch statistics can inform token-level weights, while whole-policy acceptance evaluates the synchronized candidate. The [classification guide](docs/TAXONOMY.md#control-decisions-inside-b2) relates these decision units to clipping, batch adaptation, constraint geometry, directional control, and candidate acceptance.
-
-The [related-work perspectives](docs/RELATED_WORK.md) connect this framework to how the primary papers organize neighboring work. Their terminology is interpreted alongside each paper's actual mechanism.
+Dates follow first public release. The numbers in brackets refer to the [survey bibliography](Survey.pdf). Each entry shows up to three affiliations. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
 
 ## Measuring mismatch
 
-A reported discrepancy is meaningful only with its **policy pair, conditioning, and aggregation**. The studies use complementary measurements:
-
-| Measurement | Representative practice | Interpretation |
+| Observation | What to check next | Survey |
 |---|---|---|
-| Sampled-token log gaps | TRIAGE's mean absolute gap; TRACE's extrema | Summarize disagreement on observed actions, with different sensitivity to tails and population size. |
-| Distributional divergence | QuRL's behavior-to-proximal KL; KV4-RL's shared-prefix, full-vocabulary KL | Depend on KL direction, compared policies, and whether prefixes and parameters are fixed. |
-| Estimator and update diagnostics | ESS, conditional score drift, sign-conditioned clipping disagreement | Describe weight concentration or the effect of mismatch on learning contributions. |
-| Learning and system outcomes | Reward, held-out quality, and complete-loop cost | Establish the learning benefit and cost of an intervention. |
-
-The [measurement guide](docs/MEASUREMENTS.md) compares each core study's definitions and experimental conditions. Controlled numerical probes isolate execution differences, while online diagnostics can also include policy lag and movement after updates. The survey develops this distinction in **§3.4**, connects it to learning results in **§6.2**, and summarizes study-specific practices in **Appendix E**.
-
-## Comparing methods
-
-Method comparisons require the learner path, rollout W/A/KV precision, and evaluation protocol to be read together. Four representative configurations illustrate the differences.
-
-| Work | Mechanism | Reviewed execution setting |
-|---|---|---|
-| **TRACE**<br>[TRACE: Rollout-Guided Quantization-Aware Training for FP4 Reinforcement Learning of MoE Language Models](https://arxiv.org/abs/2610.07767v2) | Guide learner rounding using rollout quantization information. | Joint NVFP4 expert W4A4 and softmax KV4 rollout; guided fake-quantized learner forward, BF16 backward. |
-| **TRIAGE**<br>[TRIAGE: Direction-Aware Mismatch Stabilization of Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.07043v2) | Gate and rebalance selected updates; add bounded repair. | Native NVFP4 W4A4 forward on both endpoints; documented BF16 KV; no reported KV4 experiment. |
-| **Score Centering**<br>[Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807v1) | Center the behavior-weighted score to remove conditional drift. | BF16 learner; quantization stress includes FP4/INT4 KV; policy-lag experiments are separate. |
-| **KV4-RL**<br>[KV4-RL: Unlocking Faster Asynchronous Rollouts for RLVR with INT4 KV Cache Quantization](https://arxiv.org/abs/2610.14448v1) | Protect sensitive cache positions at higher precision. | INT4 KV with bounded INT8 protection; BF16 learner; quota-based partial collection. |
-
-TRACE compares TIS+SC under joint NVFP4 W/A/KV rollout; TRIAGE tests recovery beyond TIS under native W4A4, without a direct SC or TRACE comparison. Their results establish benefits within different experimental settings. The [studied combinations](docs/SYNTHESIS.md) explain how alignment, fidelity, correction, and update control interact in tested systems.
-
-[Execution and direct-comparison records](docs/COMPARISONS.md) retain the models, source locations, checkpoint rules, outcomes and limits. The [comparison map](figures/evidence.svg) shows selected within-study connections.
+| A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | Fig. 3, p. 5 |
+| More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | Tables 2–3, p. 9 |
+| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 21–24 |
+| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 14, pp. 25–26 |
 
 ## Research findings
 
-The [source-linked evidence](docs/EVIDENCE.md) connects intervention mechanisms to policy improvement and system cost.
+**Identical clipping rates can hide different gradients.** In the four-action example, two samplers agree on KL divergence, effective sample size and clipping rates by advantage sign. They retain disjoint actions, producing orthogonal gradients with respect to the learner logits. With random groups of four, averaging over all 256 ordered groups per sampler gives a cosine of −1/73 between expected logit gradients under combined clipping. The gradients coincide at the first step with separate uncapped correction in this symmetric example. Appendix F gives the assumptions and derivation.
 
-**Alignment depends on what the paths share.** [Jet-RL](https://arxiv.org/abs/2601.14243), [QaRL](https://aclanthology.org/2026.findings-acl.841/), [QUADS](https://arxiv.org/abs/2607.15810), and [TRACE](https://arxiv.org/abs/2610.07767) coordinate different objects: precision flow, quantized representations, or realized rounding. The shared computation determines which discrepancies are addressed and which remain.
+**A reported gain can depend on a single task.** Both [TRACE](https://arxiv.org/abs/2610.07767v2) and [KV4-RL](https://arxiv.org/abs/2610.14448v1) report gains of 0.4 percentage points over their respective BF16 baselines. The chart recomputes each mean after omitting one task at a time, keeping the published checkpoints fixed.
 
-**Correction acts on different parts of the update.** [QuRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html), [Score Centering](https://arxiv.org/abs/2609.20807), [Full Pipeline FP8 RL](https://arxiv.org/abs/2609.22870), and [TRIAGE](https://arxiv.org/abs/2610.07043) address update visibility, gradient drift, clipping, and direction-dependent control. Comparing these interventions therefore requires identifying which estimation errors or update contributions each changes.
+<p align="center">
+  <a href="figures/readme/task-sensitivity.png"><img src="figures/readme/task-sensitivity.png" width="900" alt="Task differences within TRACE, TRIAGE and KV4-RL. Omitting a task reverses the mean difference versus BF16 in two, one and zero cases, respectively, under the plotted metrics."></a>
+</p>
 
-**Learning gains can change during training.** [TRACE](https://arxiv.org/abs/2610.07767v2) reports late degradation for conventional FP4 QAT in its joint W/A/KV setting; [TRIAGE](https://arxiv.org/abs/2610.07043v2) leaves substantially longer training unevaluated. Extended runs can distinguish sustained improvement, postponed deterioration, and stagnation under restrictive control; the [measurement guide](docs/MEASUREMENTS.md#training-duration-and-delayed-instability) develops this distinction.
+**The baseline and scoring rule matter.** In [KV4-RL, Tables 1 and A5](https://arxiv.org/html/2610.14448v1), selective protection at 8B improves on uniform four-bit caching across all six tasks. Against BF16, omitting AIME25 leaves a **+0.22** point mean difference for avg@k (fraction of correct answers) and **−0.48** for pass@k (at least one correct answer). These comparisons measure sensitivity to the evaluation choices at fixed checkpoints. They cannot establish training variance or rank methods across studies.
 
-**Combinations address complementary residual errors.** [QuRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html) combines update visibility with clipping control; [QUADS](https://arxiv.org/abs/2607.15810v1) combines weight alignment with activation compensation. The [component analysis](docs/SYNTHESIS.md#mechanism-granularity-and-required-information) connects intervention targets, granularity, and information requirements; the tested bundles retain their original execution and estimator assumptions.
+## Comparing methods
 
-**Efficiency depends on the complete learning loop.** [KV4-RL](https://arxiv.org/abs/2610.14448) reports distinct rollout and full-iteration gains. Calibration, behavior reconstruction, rounding guidance, and weight conversion add dependencies elsewhere in the loop. Section 6 relates these costs to learned-policy quality; the [comparison records](docs/COMPARISONS.md) retain the tested configurations.
+| Work | Mechanism | Reviewed execution setting |
+|---|---|---|
+| **TRACE**<br>[TRACE: Rollout-Guided Quantization-Aware Training for FP4 Reinforcement Learning of MoE Language Models](https://arxiv.org/abs/2610.07767v2) | Guide learner rounding using rollout quantization information. | Joint NVFP4 expert W4A4 and softmax KV4 rollout, guided fake-quantized learner forward, BF16 backward. |
+| **TRIAGE**<br>[TRIAGE: Direction-Aware Mismatch Stabilization of Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.07043v2) | Gate selected contributions, normalize their weights and add a bounded repair term. | Native NVFP4 W4A4 forward on both endpoints with BF16 KV in the characterization runs. KV4 was not evaluated. |
+| **Score Centering**<br>[Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807v1) | Center the behavior-weighted score to remove conditional drift. | BF16 learner with FP4 or INT4 KV in quantization stress tests. Lag was studied separately. |
+| **KV4-RL**<br>[KV4-RL: Unlocking Faster Asynchronous Rollouts for RLVR with INT4 KV Cache Quantization](https://arxiv.org/abs/2610.14448v1) | Protect sensitive cache positions at higher precision. | INT4 KV with bounded INT8 protection, BF16 learner, quota-based partial collection. |
 
-Open problems include determining when stress tests predict extended-run failures, adapting control references as the policy evolves, and reducing guidance and control overhead. Quality at a fixed total training budget and cost to a target quality provide complementary comparisons of these trade-offs.
+TRACE changes the loss and weight cap relative to its TIS + Score Centering baseline. TRIAGE compares against TIS in a different precision regime. The two papers do not establish a head-to-head ranking. Tables 8–12 in the [survey](Survey.pdf) give the execution settings and comparison limits.
 
 ## Reading routes
 
-The catalog is chronological; these routes connect mechanisms. The [numbered reading library](papers/README.md) preserves the local topic groups and provides direct paper access.
-
-| Question | Suggested route | Survey |
+| Question | Suggested reading | Survey |
 |---|---|---|
-| What is the mismatch being corrected? | [FlashRL / TIS](https://www.opt-ml.org/papers/2025/paper116.pdf) → [MiniRL](https://arxiv.org/abs/2512.01374) → [VeXact / Diagnosing TIM](https://arxiv.org/abs/2605.14220) | §§2–3 |
-| How can the two numerical paths be coupled? | [Jet-RL](https://arxiv.org/abs/2601.14243) → [QaRL](https://aclanthology.org/2026.findings-acl.841/) → [QUADS](https://arxiv.org/abs/2607.15810) → [TRACE](https://arxiv.org/abs/2610.07767) | §4.1 |
-| Which information should low precision preserve? | [QuRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html) (UAQ) → [FP8-RL](https://arxiv.org/abs/2601.18150) → [HiFloat4 / Rollout-ResQ](https://arxiv.org/abs/2607.26515v1) → [KV4-RL](https://arxiv.org/abs/2610.14448) | §4.2 |
-| How should behavior samples estimate a target gradient? | [TIS](https://www.opt-ml.org/papers/2025/paper116.pdf) → [AIS](https://arxiv.org/abs/2605.13907) → [Score Centering](https://arxiv.org/abs/2609.20807), alongside [baseline theory](https://arxiv.org/abs/2610.22263v1); compare [CIS](https://arxiv.org/abs/2609.32444). | §5.1 |
-| Which local learning contributions should be retained? | [QuRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html) (ACR) → [QaRL](https://aclanthology.org/2026.findings-acl.841/) (TBPO) → [Full Pipeline FP8 RL](https://arxiv.org/abs/2609.22870); then compare [ACRL](https://arxiv.org/abs/2607.24062) and [TRIAGE](https://arxiv.org/abs/2610.07043). | §5.2 |
-| How can control extend beyond local clipping? | [DPPO](https://arxiv.org/abs/2602.04879v3) → [DRPO](https://arxiv.org/abs/2606.09821v1) for trust-region geometry; [P3O / ESS](https://arxiv.org/abs/2605.12380v2) for batch reliability; [MIPU](https://arxiv.org/abs/2606.29526v1) for candidate acceptance. | §5.2 |
-| What must a deployable low-precision stack coordinate? | [FP8-RL](https://arxiv.org/abs/2601.18150) → [Miles](https://arxiv.org/abs/2609.08368v1) → [QATFactory QARL](https://arxiv.org/abs/2609.39223v2): calibration, conversion, precision exceptions, and weight transfer. | §§4, 6.3 |
-
-Keep [QeRL](https://proceedings.iclr.cc/paper_files/paper/2026/hash/a15a2ece7f0663d1ba7db91103ac61c9-Abstract-Conference.html) visible as an exploration boundary case and [Beyond Precision](https://arxiv.org/abs/2602.01826) as general TIM evidence for scheduling. A route expresses reading dependencies, without implying a performance ranking or historical influence.
+| Which policy produced the sample? | [FlashRL / TIS](https://www.opt-ml.org/papers/2025/paper116.pdf) → [MiniRL](https://arxiv.org/abs/2512.01374v3) → [DLC](https://arxiv.org/abs/2610.40945v1) | §§2–3 |
+| Where does low precision matter most? | [Jet-RL](https://arxiv.org/abs/2601.14243v2) → [QUADS](https://arxiv.org/abs/2607.15810v1) → [TRACE](https://arxiv.org/abs/2610.07767v2) → [KV4-RL](https://arxiv.org/abs/2610.14448v1) | §4.1 |
+| How can we learn with residual mismatch? | [AIS](https://arxiv.org/abs/2605.13907v1) → [Score Centering](https://arxiv.org/abs/2609.20807v1) → [TRIAGE](https://arxiv.org/abs/2610.07043v2) → [GRACE](https://arxiv.org/abs/2612.02058v2) | §§4.2–4.3 |
+| What changes in an asynchronous system? | [InterQ-RL](https://arxiv.org/abs/2610.35303v2) → [s³](https://arxiv.org/abs/2611.08615v2) → [SN-Bridge](https://arxiv.org/abs/2612.08480v1) | §§4.3–5.3 |
 
 ## Paper catalog
 
-The tables follow first public appearance, with **complete titles and direct source links**. Conference and preprint versions count as one contribution. The [complete catalog](docs/CATALOG.md) adds authors, reviewed versions, numerical regimes, and discussion locations; [JSON records](data/papers.json) support reuse. First-publication dates can precede the formal publication linked below.
+The four groups follow **Table 15 in Appendix A**. Each title links to the edition used in the survey. The first two groups contain the 29 primary studies. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
 
-Browse by intervention: [A1 · Alignment](docs/CATALOG.md#alignment-a1) · [A2 · Fidelity](docs/CATALOG.md#fidelity-a2) · [B1 · Estimation](docs/CATALOG.md#estimation-b1) · [B2 · Update control](docs/CATALOG.md#update-control-b2). Complement: [scheduling](docs/CATALOG.md#scheduling-s).
+[Low-precision studies](#low-precision-studies) · [General remedies](#general-remedies) · [Controlled comparisons](#controlled-comparisons) · [System evidence](#system-evidence)
+
+### Low-precision studies
+
+| Work | Paper | Setting | Components |
+|---|---|---|---|
+| **Jet-RL** | [Jet-RL: Enabling On-Policy FP8 Reinforcement Learning with Unified Training and Rollout Precision Flow](https://arxiv.org/abs/2601.14243v2) | FP8 on both paths | A1, A2 |
+| **FP8-RL** | [FP8-RL: A Practical and Stable Low-Precision Stack for LLM Reinforcement Learning](https://arxiv.org/abs/2601.18150v2) | FP8 W/A and KV | A2 |
+| **QuRL** | [QuRL: Low-Precision Reinforcement Learning for Efficient Reasoning](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html) | INT8 or FP8 rollout | A2, B2 |
+| **QaRL** | [QaRL: Rollout-Aligned Quantization-Aware RL for Fast and Stable Training under Training–Inference Mismatch](https://aclanthology.org/2026.findings-acl.841/) | MoE, aligned QAT | A1, B1, B2 |
+| **AIS** | [AIS: Adaptive Importance Sampling for Quantized RL](https://arxiv.org/abs/2605.13907v1) | BF16 / FP8 | B1 |
+| **QUADS** | [QUADS: Stabilizing NVFP4 Reinforcement Learning for MoE via QUantization-error Alignment across Dual Sides](https://arxiv.org/abs/2607.15810v1) | Native NVFP4 MoE | A1, A2 |
+| **Rollout-ResQ** | [HiFloat4 Format for End-To-End Reinforcement Learning Post-Training of Large Language Models](https://arxiv.org/abs/2607.26515v2) | Simulated HiFloat4 | A2 |
+| **TRIAGE** | [TRIAGE: Direction-Aware Mismatch Stabilization of Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.07043v2) | NVFP4 W4A4, BF16 KV | B2 |
+| **TRACE** | [TRACE: Rollout-Guided Quantization-Aware Training for FP4 Reinforcement Learning of MoE Language Models](https://arxiv.org/abs/2610.07767v2) | NVFP4 expert W/A and softmax KV | A1 |
+| **miniTE** | [miniTE: Diagnosing and Bridging the Execution Gap in Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.23928v1) | Native NVFP4 | A1 |
+| **KV4-RL** | [KV4-RL: Unlocking Faster Asynchronous Rollouts for RLVR with INT4 KV Cache Quantization](https://arxiv.org/abs/2610.14448v1) | INT4 KV, INT8 protection | A2 |
+| **End-to-End MXFP8** | [End-to-End MXFP8 Reinforcement Learning on Blackwell: What Matching Buys, When It Pays Off, and How It Fails](https://arxiv.org/abs/2610.34915v1) | Blackwell, dense and MoE | A1, A2 |
+| **InterQ-RL** | [InterQ-RL: Interaction-Aware Correction of Execution Mismatch in Quantized Agentic RL](https://arxiv.org/abs/2610.35303v2) | W8A8-KV8 agents | A1, B1, B2 |
+| **MoEResQ** | [Aligning Training and Rollout Policies for End-to-End FP4 RL on Mixture-of-Experts LLMs](https://arxiv.org/abs/2611.04376v2) | Simulated HiFloat4 MoE | A1, A2 |
+| **FourSight** | [FourSight: Stable FP4 RL Post-Training via Sequence Filtering and Sparse Channel Compensation](https://arxiv.org/abs/2611.04887v1) | NVFP4, sparse BF16 | A2, B2 |
+| **Draw Once** | [Draw Once: Coupled Stochastic Rounding for RL Post-Training](https://arxiv.org/abs/2611.39082v1) | FP8 exports | A1, A2 |
+
+### General remedies
+
+| Work | Paper | Setting | Components |
+|---|---|---|---|
+| **FlashRL / TIS** | [On the Rollout-Training Mismatch in Modern RL Systems](https://www.opt-ml.org/papers/2025/paper116.pdf) | Quantized rollout | B1 |
+| **DC-GRPO** | [Reformulate LLM Reinforcement Learning for Efficient Training under Black-box Discrepancy](https://arxiv.org/abs/2606.08779v2) | BF16 / FP8 vLLM | B2 |
+| **MIPU** | [The Mirage of Optimizing Training Policies: Monotonic Inference Policies as the Real Objective for LLM Reinforcement Learning](https://arxiv.org/abs/2606.29526v1) | BF16 / FP8 | B2 |
+| **ACRL** | [ACRL: Adaptive Control of Training-Inference Discrepancy for Stable Reinforcement Learning](https://arxiv.org/abs/2607.24062v1) | FP8 or MXFP8 | B2 |
+| **Score Centering** | [Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807v1) | Low-bit W/A or KV | B1 |
+| **DLC** | [On the Origin and Evolution of Training-Inference Mismatch in LLM Reinforcement Learning](https://arxiv.org/abs/2610.40945v1) | FP8 and lag crossed | B1, B2 |
+| **RSC** | [Regularized Score Centering](https://arxiv.org/abs/2611.21791v1) | FP8 W/A, BF16 KV | B1, B2 |
+| **Gumbel Substitution** | [Gumbel Substitution: Removing Sampler Drift from RL Without Trusting the Sampler](https://arxiv.org/abs/2611.27375v1) | FP8 and lag | B1 |
+| **EPRO** | [EPRO: Robust Policy Optimization Through an Imperfect Execution-Policy Predictor](https://arxiv.org/abs/2611.32810v1) | FP8 or NVFP4, including KV4 | B1, B2 |
+| **Sampler Replay** | [Sampler Replay: Train The Sampler Not The Trainer in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2611.41862v1) | INT8, INT4 KV | A1, B1 |
+| **GRACE** | [Refresh or Reweight? Two Kinds of Training-Inference Mismatch in LLM Reinforcement Learning](https://arxiv.org/abs/2612.02058v2) | Low-bit probes and asynchronous FP8/FP4 | B1, B2 |
+| **SeqSC** | [Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning](https://arxiv.org/abs/2612.02448v1) | 8-bit W/A, 4- or 8-bit KV | B1, B2 |
+| **IsoExec** | [IsoExec: Eliminating Training-Inference Mismatch in LLM Reinforcement Learning Systems](https://arxiv.org/abs/2612.27534v1) | Mixed FP8/FP4 MoE | A1 |
+
+### Controlled comparisons
+
+| Work | Paper | Setting | Source location |
+|---|---|---|---|
+| **Jackpot** | [Jackpot: Optimal Budgeted Rejection Sampling for Extreme Actor-Policy Mismatch Reinforcement Learning](https://arxiv.org/abs/2602.06107v1) | FP8 KV | Tables 2, 6 |
+| **Laguna** | [Laguna M.1/XS.2 Technical Report](https://arxiv.org/abs/2605.27605v1) | FP8 KV and optional FP8 weights | Sec. 4.4.5 |
+| **A.X K2** | [A.X K2 Technical Report](https://arxiv.org/abs/2608.30181v1) | Fixed FP8 rollout | Fig. 6 |
+| **OPD tolerance** | [How Much Training-Inference Mismatch Can On-Policy Distillation Tolerate?](https://arxiv.org/abs/2611.11450v1) | FP8 and simulated NVFP4 | Fig. 8 |
+| **Drift and Distance** | [Drift and Distance: When Is Score Centering Enough in Asynchronous RL?](https://arxiv.org/abs/2612.21267v1) | FP8, lag up to 15 steps | Figs. 1c, 10 |
+| **SAKI-RL** | [SAKI-RL: Kernel-Independent Sampling-Time Alignment for Aggressive Reinforcement Learning Rollouts](https://arxiv.org/abs/2612.28051v1) | INT4 proposals | Tables 4, 6 |
+
+### System evidence
+
+| Work | Paper | Setting | Source location |
+|---|---|---|---|
+| **Intern-S1** | [Intern-S1: A Scientific Multimodal Foundation Model](https://arxiv.org/abs/2508.15763v2) | FP8 MoE | Sec. 5.2.3 |
+| **MiniRL** | [Stabilizing Reinforcement Learning with LLMs: Formulation and Practices](https://arxiv.org/abs/2512.01374v3) | BF16 / FP8 | Sec. 4.2 |
+| **Intern-S1-Pro** | [Intern-S1-Pro: Scientific Multimodal Foundation Model at Trillion Scale](https://arxiv.org/abs/2603.25040v2) | FP8 experts | Sec. 4.1 |
+| **P3O** | [Let the Batch Decide, On- or Off-Policy: Effective Sample Size for RL Post-Training](https://arxiv.org/abs/2605.12380v2) | BF16 / FP8 | Fig. 3 |
+| **DRPO** | [Rethinking the Divergence Regularization in LLM RL](https://arxiv.org/abs/2606.09821v1) | FP8 on one or both paths | App. D.4 |
+| **Predictive masks** | [Predictive Divergence Masks for LLM RL](https://arxiv.org/abs/2607.10848v1) | FP8 on one or both paths | Figs. 7–8 |
+| **Miles** | [Miles v0.1: Production-Level Post-Training](https://arxiv.org/abs/2609.08368v1) | FP8, MXFP8, NVFP4 | Sec. 3.1 |
+| **QATFactory** | [QATFactory: A Versatile, Deployment-Aligned Framework for Quantization-aware Training and Distillation of LLMs](https://arxiv.org/abs/2609.39223v2) | NVFP4 rollout | Sec. 4.6 |
+| **s³** | [s³: Simple Scaling of Swarms via Cooperative Multi-agent RL](https://arxiv.org/abs/2611.08615v2) | FP8 weights and KV | App. A |
+| **SN-Bridge** | [SN-Bridge: Stabilizing Off-Policy LLM Reinforcement Learning via Joint Self-Normalization](https://arxiv.org/abs/2612.08480v1) | FP8 W/A and NVFP4 KV | Sec. 4.1 |
+
+## Reading library
+
+The [reading library](papers/README.md) groups 13 quantization papers and 16 related studies into two numbered routes. The [source notes](docs/SOURCES.md), [measurement guide](docs/MEASUREMENTS.md), [evidence records](docs/EVIDENCE.md) and [method comparisons](docs/COMPARISONS.md) accompany that library.
+
+<details>
+<summary>Original reading library with its earlier section numbering</summary>
+
+The following tables use the classification and section numbers of the earlier [preprint](https://www.preprints.org/manuscript/202610.2922). For the current paper, use the [catalog above](#paper-catalog).
 
 <!-- BEGIN GENERATED CATALOG -->
 
@@ -213,34 +244,6 @@ Roles describe relevance to the survey, rather than evidence quality. Primary an
 
 <!-- END GENERATED CATALOG -->
 
-<details>
-<summary><strong>Analytical example: clipping depends on advantage sign</strong></summary>
-
-<img src="figures/clipping.svg" alt="Analytical clipped surrogate: the flat branch lies on opposite sides for positive and negative advantages" width="100%">
-
-The curves illustrate the standard surrogate with epsilon 0.2 and advantage ±1. They are analytical constructions, not performance measurements. A negative-advantage token with ratio 0.7 lies on the flat branch; the interpretation depends on which policy ratio is clipped.
-
-</details>
-
-<details>
-<summary><strong>Explore the technical figures</strong></summary>
-
-| Figure | What it explains |
-|---|---|
-| [Development timeline](figures/timeline.svg) | Representative milestones with method citations and author institutions. |
-| [Policy identities](figures/policies.svg) | Learner, sampling snapshot, actual behavior, proximal anchor, and KL reference. |
-| [Probability trees](figures/prefixes.svg) | Equal local conditionals with different prefix and response probabilities. |
-| [Measurement regimes](figures/measurement_practice.svg) | Fixed-checkpoint numerical probes and online update diagnostics, with distinct policy comparisons. |
-| [Mechanism map](figures/mechanisms.svg) | Relative influence, score drift, update selection, and feedback. |
-| [Quantized-update visibility](figures/quantization.svg) | Why a smaller update can cross a boundary while a larger one remains invisible. |
-| [Score centering](figures/centering.svg) | A calculated two-action example separating gradient centering from reward centering. |
-| [Rollout-guided rounding](figures/rounding.svg) | Why better cross-path agreement can differ from lower per-path quantization error. |
-| [Learning operators](figures/operators.svg) | Estimator correction versus update influence and acceptance, including information requirements and composition. |
-| [Direct-comparison map](figures/evidence.svg) | Available comparison sets and their distinct numerical settings. |
-| [Timing decomposition](figures/timing.svg) | A constructed example separating rollout acceleration from iteration speedup. |
-
-The figures are available as scalable vector drawings. Constructed numerical examples are labeled separately from published measurements; the [figure notes](docs/FIGURES.md) explain their purposes and assumptions.
-
 </details>
 
 ## Contribute
@@ -262,6 +265,6 @@ Use the citation below or GitHub's **Cite this repository** control, which uses 
 
 ## Attribution and license
 
-The paper adapts the **typesetting template** from [arXiv:2601.14004v4](https://arxiv.org/abs/2601.14004v4); its scientific framework is specific to this survey. Attribution and modifications are documented in [TEMPLATE.md](docs/TEMPLATE.md).
+The paper adapts the **typesetting template** from [arXiv:2601.14004v4](https://arxiv.org/abs/2601.14004v4). Attribution and modifications are documented in [TEMPLATE.md](docs/TEMPLATE.md).
 
-The survey PDF, repository content, and template adaptations use [CC BY-SA 4.0](LICENSE). Third-party papers and institution marks retain their respective rights; mark sources are documented in the [figure notes](docs/FIGURES.md#timeline-affiliations-and-organization-marks). The [reading library](papers/README.md) provides 11 explicitly licensed PDF mirrors and 18 official-source links, with attribution and version records in [NOTICES](papers/NOTICES.md) and the [manifest](papers/manifest.json).
+The survey PDF, repository content, and template adaptations use [CC BY-SA 4.0](LICENSE). Third-party papers and institution marks retain their respective rights. Mark sources are documented in the [figure notes](docs/FIGURES.md#timeline-affiliations-and-organization-marks). The [reading library](papers/README.md) provides 11 explicitly licensed PDF mirrors and 18 official-source links, with attribution and version records in [NOTICES](papers/NOTICES.md) and the [manifest](papers/manifest.json).
