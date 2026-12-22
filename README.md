@@ -37,7 +37,7 @@
 
 ## Start here
 
-The [42-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
+The [46-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
 
 | Section | Pages | Question |
 |---|---:|---|
@@ -45,14 +45,14 @@ The [42-page survey](Survey.pdf) follows a sampled token from generation to the 
 | 2 · Sources of training–rollout mismatch | 4–5 | How can we separate arithmetic differences from stale weights and decoding choices? |
 | 3 · How mismatch changes policy updates | 5–10 | Which tokens still contribute to the gradient? |
 | 4 · Interventions in low-precision RL | 10–20 | Which operations change the scores, and which change the update? |
-| 5 · Evidence on learning and end-to-end cost | 20–26 | Which gains persist across tasks, scoring rules and training budgets? |
-| 6 · Open questions and conclusion | 27 | What would establish sustained improvement at lower cost? |
+| 5 · Evidence on learning and end-to-end cost | 20–27 | Which gains persist across tasks, scoring rules and training budgets? |
+| 6 · Open questions and conclusion | 28 | What would establish sustained improvement at lower cost? |
 
-Appendix A indexes the studies. Appendices B–D cover selection, trajectory probabilities and notation. Appendix E compares measurement practices. Appendix F derives the clipping and centering examples.
+Appendix A indexes the studies. Appendices B–D cover selection, trajectory probabilities and notation. Appendix E compares measurement practices. Appendix F derives the clipping and centering examples. Appendix G connects changes in active tokens to logit and parameter gradients.
 
 ## Taxonomy
 
-We classify **operations within methods**. Of the 29 primary studies in Table 15, 15 contribute to multiple branches and five span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision.
+We classify **operations within methods**. Of the 30 primary studies in Table 16, 16 examine multiple branches and five span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision.
 
 <p align="center">
   <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
@@ -79,12 +79,20 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
 |---|---|---|
 | A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | Fig. 3, p. 5 |
 | More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | Tables 2–3, p. 9 |
-| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 21–24 |
-| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 14, pp. 25–26 |
+| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 22–25 |
+| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 14, pp. 26–27 |
 
 ## Research findings
 
-**Identical clipping rates can hide different gradients.** In the four-action example, two samplers agree on KL divergence, effective sample size and clipping rates by advantage sign. They retain disjoint actions, producing orthogonal gradients with respect to the learner logits. With random groups of four, averaging over all 256 ordered groups per sampler gives a cosine of −1/73 between expected logit gradients under combined clipping. The gradients coincide at the first step with separate uncapped correction in this symmetric example. Appendix F gives the assumptions and derivation.
+**A small probability gap can matter near a clipping threshold.** At the first update, the ratio to the frozen learner starts at one. On a later update it can approach a clipping threshold. In the example below, switching the denominator moves each of four tokens across its threshold. Both rules clip one positive and one negative term, yet they retain different tokens. The gradients with respect to the shared logits are 90° apart even as the KL divergence between the sampler and frozen learner tends to zero. This construction shows when a switch is possible. Its frequency in training remains an empirical question.
+
+<p align="center">
+  <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
+</p>
+
+**What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. Shared parameters can amplify or cancel changes in individual token contributions (Appendix G, pp. 40–42).
+
+**What if the group is sampled at random?** In the four-action example in Table 3, two samplers agree on KL divergence, effective sample size and clipping rates by advantage sign. They retain disjoint actions, producing orthogonal gradients with respect to the learner logits. With random groups of four, averaging over all 256 ordered groups per sampler gives a cosine of −1/73 between expected logit gradients under combined clipping. A second check holds the sampler fixed and changes which ratio is clipped. It gives the same cosine, although clipping rates by sign now differ. Appendix F gives the assumptions and derivation.
 
 **A reported gain can depend on a single task.** Both [TRACE](https://arxiv.org/abs/2610.07767v2) and [KV4-RL](https://arxiv.org/abs/2610.14448v1) report gains of 0.4 percentage points over their respective BF16 baselines. The chart recomputes each mean after omitting one task at a time, keeping the published checkpoints fixed.
 
@@ -116,7 +124,7 @@ TRACE changes the loss and weight cap relative to its TIS + Score Centering base
 
 ## Paper catalog
 
-The four groups follow **Table 15 in Appendix A**. Each title links to the edition used in the survey. The first two groups contain the 29 primary studies. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
+The four groups follow **Table 16 in Appendix A**. Each title links to the edition used in the survey. The first group covers 17 studies of low-precision RL. The second covers 13 broader remedies tested under quantization. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
 
 [Low-precision studies](#low-precision-studies) · [General remedies](#general-remedies) · [Controlled comparisons](#controlled-comparisons) · [System evidence](#system-evidence)
 
@@ -125,7 +133,7 @@ The four groups follow **Table 15 in Appendix A**. Each title links to the editi
 | Work | Paper | Setting | Components |
 |---|---|---|---|
 | **Jet-RL** | [Jet-RL: Enabling On-Policy FP8 Reinforcement Learning with Unified Training and Rollout Precision Flow](https://arxiv.org/abs/2601.14243v2) | FP8 on both paths | A1, A2 |
-| **FP8-RL** | [FP8-RL: A Practical and Stable Low-Precision Stack for LLM Reinforcement Learning](https://arxiv.org/abs/2601.18150v2) | FP8 W/A and KV | A2 |
+| **FP8-RL** | [FP8-RL: A Practical and Stable Low-Precision Stack for LLM Reinforcement Learning](https://arxiv.org/abs/2601.18150v2) | FP8 W/A and KV | A1, A2 |
 | **QuRL** | [QuRL: Low-Precision Reinforcement Learning for Efficient Reasoning](https://proceedings.iclr.cc/paper_files/paper/2026/hash/6b4880ced785077159b340710ceb7681-Abstract-Conference.html) | INT8 or FP8 rollout | A2, B2 |
 | **QaRL** | [QaRL: Rollout-Aligned Quantization-Aware RL for Fast and Stable Training under Training–Inference Mismatch](https://aclanthology.org/2026.findings-acl.841/) | MoE, aligned QAT | A1, B1, B2 |
 | **AIS** | [AIS: Adaptive Importance Sampling for Quantized RL](https://arxiv.org/abs/2605.13907v1) | BF16 / FP8 | B1 |
@@ -140,6 +148,7 @@ The four groups follow **Table 15 in Appendix A**. Each title links to the editi
 | **MoEResQ** | [Aligning Training and Rollout Policies for End-to-End FP4 RL on Mixture-of-Experts LLMs](https://arxiv.org/abs/2611.04376v2) | Simulated HiFloat4 MoE | A1, A2 |
 | **FourSight** | [FourSight: Stable FP4 RL Post-Training via Sequence Filtering and Sparse Channel Compensation](https://arxiv.org/abs/2611.04887v1) | NVFP4, sparse BF16 | A2, B2 |
 | **Draw Once** | [Draw Once: Coupled Stochastic Rounding for RL Post-Training](https://arxiv.org/abs/2611.39082v1) | FP8 exports | A1, A2 |
+| **Stochastic rounding** | [Stochastic Rounding Enables End-to-End Low-Precision Asynchronous RL](https://arxiv.org/abs/2612.18291v1) | NVFP4, MXFP8 | A2 |
 
 ### General remedies
 
@@ -184,6 +193,14 @@ The four groups follow **Table 15 in Appendix A**. Each title links to the editi
 | **QATFactory** | [QATFactory: A Versatile, Deployment-Aligned Framework for Quantization-aware Training and Distillation of LLMs](https://arxiv.org/abs/2609.39223v2) | NVFP4 rollout | Sec. 4.6 |
 | **s³** | [s³: Simple Scaling of Swarms via Cooperative Multi-agent RL](https://arxiv.org/abs/2611.08615v2) | FP8 weights and KV | App. A |
 | **SN-Bridge** | [SN-Bridge: Stabilizing Off-Policy LLM Reinforcement Learning via Joint Self-Normalization](https://arxiv.org/abs/2612.08480v1) | FP8 W/A and NVFP4 KV | Sec. 4.1 |
+
+### Diagnostic comparisons
+
+Table 21 examines what each comparison can tell us about the link between clipping decisions and gradient direction. Three additional studies isolate parts of that question.
+
+- [Towards Full Pipeline FP8 Reinforcement Learning for LLMs](https://arxiv.org/abs/2609.22870v1) measures lost slopes against a BF16 shadow on the same batch.
+- [Two Clocks: Why Larger Rollout Batches Learn Slower but Fail on Schedule in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2610.18853v1) measures the angle between gradients with and without clipping as batches are reused.
+- [Diagnosing Training Inference Mismatch in LLM Reinforcement Learning via a Zero-Mismatch Reference](https://arxiv.org/abs/2605.14220v2) compares learning curves with different ratio denominators.
 
 ## Reading library
 
