@@ -37,15 +37,18 @@
 
 ## Start here
 
-The [survey](Survey.pdf) follows a sampled token from generation to the policy update. The first eight pages ask when a change in its probability affects the gradient and whether correcting that change improves learning at a fixed cost.
+The [survey](Survey.pdf) follows a sampled token from generation to the policy update. The eight-page main text asks when a change in token probability alters the gradient and whether correcting it improves learning at a fixed cost. The appendices trace these comparisons to the original studies and describe a paired replay experiment.
 
 | Question | Main text | Supporting material |
 |---|---|---|
 | Which interventions have been tested? | §3, Tables 1–2 | Appendix A, pp. 11–15 · Study selection, taxonomy, timeline and source tables |
-| Why can a token lose its gradient? | §2, Figure 1 | Appendix B, pp. 15–19 · Worked examples of rounding, clipping and reweighting |
+| Why can a token lose its gradient? | §§1–2, Figure 1 | Appendix B, pp. 15–19 · Worked examples of rounding, clipping and reweighting |
 | Does the choice of learning rule depend on precision? | §3.3, Figure 2 and Table 3 | Appendix C, p. 19 · Scores for all four combinations in each comparison |
 | Can equal clipping rates conceal different updates? | §4, Tables 4–5 | Appendix D, pp. 19–22 · Bounds, counterexamples and shared parameters |
 | Does a reported gain survive a different task mix? | §5, Figure 3 and Table 6 | Appendix E, pp. 22–23 · Task scores, weighting and time to target |
+| Which quantities do different studies actually measure? | §4, Table 5 | [Appendix F, pp. 24–26](Survey.pdf#page=24) · Evidence across 32 studies, precision settings and diagnostics |
+| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 27–29](Survey.pdf#page=27) · Matched controls, task weights and system costs |
+| How could we test the effect on gradients? | §4.4 | [Appendix H, pp. 30–31](Survey.pdf#page=30) · Proposed replay protocol, controls and failure criteria |
 
 ## Taxonomy
 
@@ -89,6 +92,8 @@ Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each metho
   <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
 </p>
 
+**Which evidence is still missing?** Among eight studies spanning both families, QaRL, Draw Once and FourSight report all four scores needed to compare two learning rules under two numerical settings. A separate set of studies reports gradient directions. [Table 11](Survey.pdf#page=24) shows the evidence for each study. The [paired replay design](Survey.pdf#page=30) would test both effects on the same quantized rollouts.
+
 **What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. In a constructed example, the overlap between logit gradients reaches 0.988 while the parameter gradients point in opposite directions (Appendix D.3, pp. 21–22).
 
 **What does a 50% clipping rate tell us?** In the four-action construction in Appendix D, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
@@ -115,6 +120,12 @@ All entries are percentage points calculated from published scores. For FSDP, re
 </p>
 
 **The baseline and scoring rule matter.** In [KV4-RL, Tables 1 and A5](https://arxiv.org/html/2610.14448v1), selective protection at 8B improves on uniform four-bit caching across all six tasks. Against BF16, omitting AIME25 leaves a **+0.22** point mean difference for avg@k (fraction of correct answers) and **−0.48** for pass@k (at least one correct answer). These comparisons measure sensitivity to the evaluation choices at fixed checkpoints. They cannot establish training variance or rank methods across studies.
+
+**The same scores can favor different policies.** At the same 8B checkpoint, KV4-RL gains **0.37 percentage points** over BF16 when the three monitored tasks receive equal weight. Giving every problem equal weight puts KV4-RL **0.36 points behind** because MATH-500 accounts for 500 of 560 problems. This reversal applies to the three monitored tasks. Both averages are positive on the full six-task suite at the reported precision. [Figure 17 and Table 15](Survey.pdf#page=28) give the two comparisons.
+
+<p align="center">
+  <a href="figures/readme/task-weights.png"><img src="figures/readme/task-weights.png" width="850" alt="Equal task weights give a gain of 0.37 points. Equal problem weights emphasize MATH-500 and give a loss of 0.36 points."></a>
+</p>
 
 ## Comparing methods
 
