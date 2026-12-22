@@ -26,7 +26,7 @@
   <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="900" alt="A positive-advantage token has ratio 1.30 against the sampler and 1.00 against the frozen learner. Only the first lies on the clipping plateau."></a>
 </p>
 
-**How to read Figure 1.** The numbers are illustrative. For one token with advantage +1, the sampler assigns probability 0.50 and the learner assigns 0.65. The learner-to-sampler ratio is **0.65 / 0.50 = 1.30**. Clipping that ratio at **1.20** puts the term on the flat part of the curve, so its gradient is zero.
+**The example in Figures 1 and 9.** The numbers are illustrative. For one token with advantage +1, the sampler assigns probability 0.50 and the learner assigns 0.65. The learner-to-sampler ratio is **0.65 / 0.50 = 1.30**. Clipping that ratio at **1.20** puts the term on the flat part of the curve, so its gradient is zero.
 
 - **A · Numerical design** changes how the engines compute probabilities. If aligned rounding brought the learner probability to 0.55, the ratio would fall to **1.10**. Preserving small weight updates is a separate goal and need not narrow the gap.
 - **B · Learning under residual mismatch** changes how the scores enter the update. Keep 0.65 and 0.50. Use **1.30** as a detached sampling weight at the first step and clip the ratio to the frozen learner, initially **0.65 / 0.65 = 1.00**. The term remains active even though the probability gap is unchanged.
@@ -37,22 +37,19 @@
 
 ## Start here
 
-The [50-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
+The [survey](Survey.pdf) follows a sampled token from generation to the policy update. The first eight pages ask when a change in its probability affects the gradient and whether correcting that change improves learning at a fixed cost.
 
-| Section | Pages | Question |
-|---|---:|---|
-| 1 · Introduction | 3 | How can synchronized weights produce an off-policy sample? |
-| 2 · From token scores to policy updates | 4–8 | How do we separate a rounding error from a policy change, and which ratio is clipped? |
-| 3 · Interventions in low-precision RL | 8–18 | Which operations change the scores, which change the update, and how do they interact? |
-| 4 · What can mismatch metrics tell us? | 18–22 | When can a small KL divergence rule out frequent changes in clipping decisions? |
-| 5 · Evidence on learning and end-to-end cost | 22–30 | Which gains persist across tasks, scoring rules and training budgets? |
-| 6 · Open questions and conclusion | 30 | What would establish sustained improvement at lower cost? |
-
-Appendix A indexes the studies. Appendices B–D cover selection, trajectory probabilities and notation. Appendix E compares measurement practices. Appendix F derives the clipping and centering examples. Appendix G connects changes in active tokens to logit and parameter gradients.
+| Question | Main text | Supporting material |
+|---|---|---|
+| Which interventions have been tested? | §3, Tables 1–2 | Appendix A, pp. 11–15 · Study selection, taxonomy, timeline and source tables |
+| Why can a token lose its gradient? | §2, Figure 1 | Appendix B, pp. 15–19 · Worked examples of rounding, clipping and reweighting |
+| Does the choice of learning rule depend on precision? | §3.3, Figure 2 and Table 3 | Appendix C, p. 19 · Scores for all four combinations in each comparison |
+| Can equal clipping rates conceal different updates? | §4, Tables 4–5 | Appendix D, pp. 19–22 · Bounds, counterexamples and shared parameters |
+| Does a reported gain survive a different task mix? | §5, Figure 3 and Table 6 | Appendix E, pp. 22–23 · Task scores, weighting and time to target |
 
 ## Taxonomy
 
-We classify **operations within methods**. Of the 32 primary studies in Table 17, 19 examine multiple branches and eight span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) varies the sampling correction (B1) in a separate comparison alongside its gating and repair rule (B2). [TRACE, §4.4](https://arxiv.org/html/2610.07767v2#S4.SS4) compares alignment with a loss combining TIS and Score Centering. We assign TRACE to A1 because the comparison does not isolate either loss component.
+We classify **operations within methods**. Of the 19 studies focused on low precision, two examine learning rules alone. Among the 13 broader methods tested under quantization, 11 do so. Eight studies span both families, and three report all four combinations for a joint comparison (Tables 2–3). A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) varies the sampling correction (B1) in a separate comparison alongside its gating and repair rule (B2). [TRACE, §4.4](https://arxiv.org/html/2610.07767v2#S4.SS4) compares alignment with a loss combining TIS and Score Centering. We assign TRACE to A1 because the comparison does not isolate either loss component.
 
 <p align="center">
   <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
@@ -71,20 +68,20 @@ We classify **operations within methods**. Of the 32 primary studies in Table 17
   <a href="figures/readme/timeline.png"><img src="figures/readme/timeline.png" width="900" alt="Selected methods by first public release, with representative interventions and up to three institutional marks per study."></a>
 </p>
 
-Dates follow first public release. The numbers in brackets refer to the [survey bibliography](Survey.pdf). Each entry shows up to three affiliations. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
+Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each method links to its reference. Each entry shows up to three affiliations. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
 
 ## Measuring mismatch
 
 | Observation | What to check next | Survey |
 |---|---|---|
-| A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | Fig. 3, p. 5 |
-| More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | Tables 6–7, pp. 19–20 |
-| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 23–27 |
-| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 15, pp. 28–29 |
+| A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | §2.1, Eq. 1 |
+| More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | §§2.2 and 4.1, Eq. 3 |
+| Training remains stable through the last checkpoint. | Report the training horizon and time above a quality target. A longer run may reveal delayed failure. | §§5.4 and 6 |
+| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Eq. 10 and Fig. 16 |
 
 ## Research findings
 
-**When does a small KL divergence help?** At the first step the learner still matches its frozen copy. Consider draws at a fixed prefix with common support, a clipping width of 0.20 and a sampler-to-learner KL divergence of 0.0001 nats. Excluding ties, at most **0.57%** of draws switch between an active and a flat term when we move the sampling correction outside the clip (Eq. 13). Together, those draws carry at most **0.68%** of the expected importance weight before conditioning on the advantage sign (Appendix G). Neither bound determines the direction of a shared parameter update.
+**When does a small KL divergence help?** At the first step the learner still matches its frozen copy. Consider draws at a fixed prefix with common support, a clipping width of 0.20 and a sampler-to-learner KL divergence of 0.0001 nats. Excluding ties, at most **0.57%** of draws switch between an active and a flat term when we move the sampling correction outside the clip (Eq. 6). Together, those draws carry at most **0.68%** of the expected importance weight before conditioning on the advantage sign (Appendix D). Neither bound determines the direction of a shared parameter update.
 
 **Later steps depend on distance to the threshold.** As the learner changes, its ratio to the frozen copy can approach a clipping threshold. In the example below, switching the denominator moves each of four tokens across its threshold. Both rules clip one positive and one negative term, yet they retain different tokens. The gradients with respect to the shared logits are 90° apart even as the KL divergence between the sampler and frozen learner tends to zero. This construction shows when a switch is possible. Its frequency in training remains an empirical question.
 
@@ -92,9 +89,9 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
   <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
 </p>
 
-**What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. Shared parameters can amplify or cancel changes in individual token contributions (Appendix G, pp. 42–46).
+**What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. In a constructed example, the overlap between logit gradients reaches 0.988 while the parameter gradients point in opposite directions (Appendix D.3, pp. 21–22).
 
-**What does a 50% clipping rate tell us?** In the four-action construction in Appendix G, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
+**What does a 50% clipping rate tell us?** In the four-action construction in Appendix D, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
 
 **Does a learning rule help equally across precisions?** In [QaRL, Tables 3 and 6](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO scores **1.0 percentage point below** GRPO in BF16 and **2.9 points above** it with four-bit weights. TBPO changes response weighting, clipping and masking together. These scores measure the combined effect.
 
@@ -128,7 +125,7 @@ All entries are percentage points calculated from published scores. For FSDP, re
 | **Score Centering**<br>[Score Centering Stabilizes Off-policy Reinforcement Learning](https://arxiv.org/abs/2609.20807v1) | Center the behavior-weighted score to remove conditional drift. | BF16 learner with FP4 or INT4 KV in quantization stress tests. Lag was studied separately. |
 | **KV4-RL**<br>[KV4-RL: Unlocking Faster Asynchronous Rollouts for RLVR with INT4 KV Cache Quantization](https://arxiv.org/abs/2610.14448v1) | Protect sensitive cache positions at higher precision. | INT4 KV with bounded INT8 protection, BF16 learner, quota-based partial collection. |
 
-TRACE changes the loss and weight cap relative to its TIS + Score Centering baseline. TRIAGE compares against TIS in a different precision regime. The two papers do not establish a head-to-head ranking. Tables 9–13 in the [survey](Survey.pdf) give the execution settings and comparison limits.
+TRACE changes the loss and weight cap relative to its TIS + Score Centering baseline. TRIAGE compares against TIS in a different precision regime. The two papers do not establish a head-to-head ranking. See [Tables 7 and 8](Survey.pdf#page=13) for the settings and source comparisons.
 
 ## Reading routes
 
@@ -137,11 +134,11 @@ TRACE changes the loss and weight cap relative to its TIS + Score Centering base
 | Which policy produced the sample? | [FlashRL / TIS](https://www.opt-ml.org/papers/2025/paper116.pdf) → [MiniRL](https://arxiv.org/abs/2512.01374v3) → [DLC](https://arxiv.org/abs/2610.40945v1) | §§2, 4 |
 | Where does low precision matter most? | [Jet-RL](https://arxiv.org/abs/2601.14243v2) → [QUADS](https://arxiv.org/abs/2607.15810v1) → [TRACE](https://arxiv.org/abs/2610.07767v2) → [KV4-RL](https://arxiv.org/abs/2610.14448v1) | §3.1 |
 | How can we learn with residual mismatch? | [AIS](https://arxiv.org/abs/2605.13907v1) → [Score Centering](https://arxiv.org/abs/2609.20807v1) → [TRIAGE](https://arxiv.org/abs/2610.07043v2) → [GRACE](https://arxiv.org/abs/2612.02058v2) | §§3.2–3.3 |
-| What changes in an asynchronous system? | [InterQ-RL](https://arxiv.org/abs/2610.35303v2) → [s³](https://arxiv.org/abs/2611.08615v2) → [SN-Bridge](https://arxiv.org/abs/2612.08480v1) | §§3.3, 5.3 |
+| What changes in an asynchronous system? | [InterQ-RL](https://arxiv.org/abs/2610.35303v2) → [s³](https://arxiv.org/abs/2611.08615v2) → [SN-Bridge](https://arxiv.org/abs/2612.08480v1) | §§2.1 and 3.2 |
 
 ## Paper catalog
 
-The four groups follow **Table 17 in Appendix A**. Each title links to the edition used in the survey. The first group covers 19 studies of low-precision RL. The second covers 13 broader remedies tested under quantization. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
+The first two groups correspond to **Tables 7 and 8 in Appendix A**. Each title links to the edition used in the survey. The first group covers 19 studies of low-precision RL. The second covers 13 broader remedies tested under quantization. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
 
 [Low-precision studies](#low-precision-studies) · [General remedies](#general-remedies) · [Controlled comparisons](#controlled-comparisons) · [System evidence](#system-evidence)
 
@@ -215,7 +212,7 @@ The four groups follow **Table 17 in Appendix A**. Each title links to the editi
 
 ### Diagnostic comparisons
 
-Table 22 examines what each comparison can tell us about the link between clipping decisions and gradient direction. Three additional studies isolate parts of that question.
+Table 5 examines what each comparison can tell us about the link between clipping decisions and gradient direction. Three additional studies isolate parts of that question.
 
 - [Towards Full Pipeline FP8 Reinforcement Learning for LLMs](https://arxiv.org/abs/2609.22870v1) measures lost slopes against a BF16 shadow on the same batch.
 - [Two Clocks: Why Larger Rollout Batches Learn Slower but Fail on Schedule in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2610.18853v1) measures the angle between gradients with and without clipping as batches are reused.
@@ -301,6 +298,6 @@ Use the citation below or GitHub's **Cite this repository** control, which uses 
 
 ## Attribution and license
 
-The paper adapts the **typesetting template** from [arXiv:2601.14004v4](https://arxiv.org/abs/2601.14004v4). Attribution and modifications are documented in [TEMPLATE.md](docs/TEMPLATE.md).
+The survey uses the [ACL style files](https://github.com/acl-org/acl-style-files). [Typesetting credits](docs/TEMPLATE.md) include the template for the earlier technical report.
 
 The survey PDF, repository content, and template adaptations use [CC BY-SA 4.0](LICENSE). Third-party papers and institution marks retain their respective rights. Mark sources are documented in the [figure notes](docs/FIGURES.md#timeline-affiliations-and-organization-marks). The [reading library](papers/README.md) provides 11 explicitly licensed PDF mirrors and 18 official-source links, with attribution and version records in [NOTICES](papers/NOTICES.md) and the [manifest](papers/manifest.json).

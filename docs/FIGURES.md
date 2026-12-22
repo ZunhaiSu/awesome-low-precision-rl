@@ -1,5 +1,7 @@
 # Figures and visual conventions
 
+The [survey](../Survey.pdf) presents the two interventions in Figure 1, the comparison across training engines in Figure 2 and task sensitivity in Figure 3. Figures 4–5 map the literature, Figures 6–14 illustrate the mechanisms and Figures 15–16 detail task scores and training time. The README reproduces Figures 9, 4, 5 and 15 in reading order. The standalone SVG gallery below retains the earlier report’s numbering.
+
 The figures separate field organization, learning mechanisms, measurement practice, evidence, and system cost. Constructed examples illustrate analytical properties; published observations retain their source conditions.
 
 | Figure | Purpose | Interpretation |
