@@ -52,7 +52,7 @@ Appendix A indexes the studies. Appendices B–D cover selection, trajectory pro
 
 ## Taxonomy
 
-We classify **operations within methods**. Of the 32 primary studies in Table 17, 19 examine multiple branches and eight span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) explicitly varies the sampling correction (B1) as well as the gate and repair rule (B2).
+We classify **operations within methods**. Of the 32 primary studies in Table 17, 19 examine multiple branches and eight span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) varies the sampling correction (B1) in a separate comparison alongside its gating and repair rule (B2). [TRACE, §4.4](https://arxiv.org/html/2610.07767v2#S4.SS4) compares alignment with a loss combining TIS and Score Centering. We assign TRACE to A1 because the comparison does not isolate either loss component.
 
 <p align="center">
   <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
@@ -84,7 +84,7 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
 
 ## Research findings
 
-**When does a small KL divergence help?** At the first step the learner still matches its frozen copy. Consider draws at a fixed prefix with common support, a clipping width of 0.20 and a sampler-to-learner KL divergence of 0.0001 nats. Excluding ties, at most **0.57%** of draws switch between an active and a flat term when we move the sampling correction outside the clip (Eq. 13). This bound says how often a switch can occur. A single switch can still have a large effect.
+**When does a small KL divergence help?** At the first step the learner still matches its frozen copy. Consider draws at a fixed prefix with common support, a clipping width of 0.20 and a sampler-to-learner KL divergence of 0.0001 nats. Excluding ties, at most **0.57%** of draws switch between an active and a flat term when we move the sampling correction outside the clip (Eq. 13). Together, those draws carry at most **0.68%** of the expected importance weight before conditioning on the advantage sign (Appendix G). Neither bound determines the direction of a shared parameter update.
 
 **Later steps depend on distance to the threshold.** As the learner changes, its ratio to the frozen copy can approach a clipping threshold. In the example below, switching the denominator moves each of four tokens across its threshold. Both rules clip one positive and one negative term, yet they retain different tokens. The gradients with respect to the shared logits are 90° apart even as the KL divergence between the sampler and frozen learner tends to zero. This construction shows when a switch is possible. Its frequency in training remains an empirical question.
 
@@ -96,7 +96,16 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
 
 **What does a 50% clipping rate tell us?** In the four-action construction in Appendix G, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
 
-**Does a learning rule help equally across precisions?** In [QaRL, Table 3](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO scores **1.0 percentage point below** GRPO in BF16 and **2.9 points above** it with four-bit weights. In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), precision compensation changes the MATH-500 gain from filtering by **+13.8 points** with Megatron and **−4.4 points** with FSDP. These are within-study differences in published scores. The tables do not establish statistical significance for the contrasts.
+**Does a learning rule help equally across precisions?** In [QaRL, Tables 3 and 6](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO scores **1.0 percentage point below** GRPO in BF16 and **2.9 points above** it with four-bit weights. TBPO changes response weighting, clipping and masking together. These scores measure the combined effect.
+
+**How much does compensation change the gain from filtering?** In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), subtract the gain from filtering alone from the gain with precision compensation, keeping FP4 inference fixed.
+
+| Training engine | MATH-500 | Five-task mean | Mean without AMC23 |
+|---|---:|---:|---:|
+| Megatron | +13.8 | +9.72 | +10.28 |
+| FSDP | −4.4 | +1.42 | −0.48 |
+
+All entries are percentage points calculated from published scores. For FSDP, removing one task reverses the sign of the mean. These comparisons show sensitivity to the choice of tasks. The reported scores do not provide uncertainty estimates for these differences.
 
 **The objective changes the payoff from rounding.** [Draw Once, Table 11](https://arxiv.org/html/2611.39082v1#A7.SS2) compares coupled rounding with fresh draws on Qwen3-0.6B at a lag of one export. In a single-seed comparison, the gain in held-out accuracy averaged over training was **27.3 percentage points** with a clipped surrogate and **3.5 points** with importance weights capped at two.
 
