@@ -37,22 +37,22 @@
 
 ## Start here
 
-The [48-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
+The [50-page survey](Survey.pdf) follows a sampled token from generation to the policy update, then examines how to assess learning quality at a fixed cost.
 
 | Section | Pages | Question |
 |---|---:|---|
 | 1 · Introduction | 3 | How can synchronized weights produce an off-policy sample? |
 | 2 · From token scores to policy updates | 4–8 | How do we separate a rounding error from a policy change, and which ratio is clipped? |
 | 3 · Interventions in low-precision RL | 8–18 | Which operations change the scores, which change the update, and how do they interact? |
-| 4 · What can mismatch metrics tell us? | 18–21 | When can a small KL divergence rule out frequent changes in clipping decisions? |
-| 5 · Evidence on learning and end-to-end cost | 21–29 | Which gains persist across tasks, scoring rules and training budgets? |
-| 6 · Open questions and conclusion | 29 | What would establish sustained improvement at lower cost? |
+| 4 · What can mismatch metrics tell us? | 18–22 | When can a small KL divergence rule out frequent changes in clipping decisions? |
+| 5 · Evidence on learning and end-to-end cost | 22–30 | Which gains persist across tasks, scoring rules and training budgets? |
+| 6 · Open questions and conclusion | 30 | What would establish sustained improvement at lower cost? |
 
 Appendix A indexes the studies. Appendices B–D cover selection, trajectory probabilities and notation. Appendix E compares measurement practices. Appendix F derives the clipping and centering examples. Appendix G connects changes in active tokens to logit and parameter gradients.
 
 ## Taxonomy
 
-We classify **operations within methods**. Of the 32 primary studies in Table 17, 18 examine multiple branches and eight span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision.
+We classify **operations within methods**. Of the 32 primary studies in Table 17, 19 examine multiple branches and eight span both families. A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) explicitly varies the sampling correction (B1) as well as the gate and repair rule (B2).
 
 <p align="center">
   <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
@@ -78,9 +78,9 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
 | Observation | What to check next | Survey |
 |---|---|---|
 | A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | Fig. 3, p. 5 |
-| More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | Tables 6–7, p. 19 |
-| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 23–26 |
-| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 15, pp. 27–28 |
+| More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | Tables 6–7, pp. 19–20 |
+| Training stays stable after a method switch. | Compare training from the start with a warm start. Keep a continuation under the original rule as a control. | §5.2, pp. 23–27 |
+| Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Fig. 11 and Table 15, pp. 28–29 |
 
 ## Research findings
 
@@ -92,9 +92,11 @@ Dates follow first public release. The numbers in brackets refer to the [survey 
   <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
 </p>
 
-**What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. Shared parameters can amplify or cancel changes in individual token contributions (Appendix G, pp. 41–44).
+**What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. Shared parameters can amplify or cancel changes in individual token contributions (Appendix G, pp. 42–46).
 
-**What if the group is sampled at random?** In the four-action example in Table 7, two samplers agree on KL divergence, effective sample size and clipping rates by advantage sign. They retain disjoint actions, producing orthogonal gradients with respect to the learner logits. With random groups of four, averaging over all 256 ordered groups per sampler gives a cosine of −1/73 between expected logit gradients under combined clipping. A second check holds the sampler fixed and changes which ratio is clipped. It gives the same cosine, although clipping rates by sign now differ. Appendix F gives the assumptions and derivation.
+**What does a 50% clipping rate tell us?** In the four-action construction in Appendix G, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
+
+**Does a learning rule help equally across precisions?** In [QaRL, Table 3](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO scores **1.0 percentage point below** GRPO in BF16 and **2.9 points above** it with four-bit weights. In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), precision compensation changes the MATH-500 gain from filtering by **+13.8 points** with Megatron and **−4.4 points** with FSDP. These are within-study differences in published scores. The tables do not establish statistical significance for the contrasts.
 
 **The objective changes the payoff from rounding.** [Draw Once, Table 11](https://arxiv.org/html/2611.39082v1#A7.SS2) compares coupled rounding with fresh draws on Qwen3-0.6B at a lag of one export. In a single-seed comparison, the gain in held-out accuracy averaged over training was **27.3 percentage points** with a clipped surrogate and **3.5 points** with importance weights capped at two.
 
@@ -145,7 +147,7 @@ The four groups follow **Table 17 in Appendix A**. Each title links to the editi
 | **AIS** | [AIS: Adaptive Importance Sampling for Quantized RL](https://arxiv.org/abs/2605.13907v1) | BF16 / FP8 | B1 |
 | **QUADS** | [QUADS: Stabilizing NVFP4 Reinforcement Learning for MoE via QUantization-error Alignment across Dual Sides](https://arxiv.org/abs/2607.15810v1) | Native NVFP4 MoE | A1, A2 |
 | **Rollout-ResQ** | [HiFloat4 Format for End-To-End Reinforcement Learning Post-Training of Large Language Models](https://arxiv.org/abs/2607.26515v2) | Simulated HiFloat4 | A2 |
-| **TRIAGE** | [TRIAGE: Direction-Aware Mismatch Stabilization of Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.07043v2) | NVFP4 W4A4, BF16 KV | B2 |
+| **TRIAGE** | [TRIAGE: Direction-Aware Mismatch Stabilization of Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.07043v2) | NVFP4 W4A4, BF16 KV | B1, B2 |
 | **TRACE** | [TRACE: Rollout-Guided Quantization-Aware Training for FP4 Reinforcement Learning of MoE Language Models](https://arxiv.org/abs/2610.07767v2) | NVFP4 expert W/A and softmax KV | A1 |
 | **miniTE** | [miniTE: Diagnosing and Bridging the Execution Gap in Native NVFP4 Reinforcement Learning](https://arxiv.org/abs/2610.23928v1) | Native NVFP4 | A1 |
 | **KV4-RL** | [KV4-RL: Unlocking Faster Asynchronous Rollouts for RLVR with INT4 KV Cache Quantization](https://arxiv.org/abs/2610.14448v1) | INT4 KV, INT8 protection | A2 |
