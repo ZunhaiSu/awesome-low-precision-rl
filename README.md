@@ -5,10 +5,10 @@
 </p>
 
 <p align="center">
-  Zunhai Su<sup>1,*</sup> · Wei Wu<sup>2</sup> · Yifan Zhang<sup>2</sup> · Chao Zhang<sup>2</sup><br>
+  Zunhai Su<sup>1,†,*</sup> · Wei Wu<sup>2,†</sup> · Yifan Zhang<sup>2,†</sup> · Chao Zhang<sup>2</sup><br>
   Yuxuan Sun<sup>2</sup> · Jianchao Tan<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Ngai Wong<sup>1,*</sup><br>
-  <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan<br>
-  <sup>*</sup>Corresponding authors &nbsp; <a href="mailto:zunhai.su@connect.hku.hk">Zunhai Su</a> · <a href="mailto:nwong@eee.hku.hk">Ngai Wong</a>
+  <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan Longcat Team<br>
+  <sup>†</sup>Equal contribution &nbsp;·&nbsp; <sup>*</sup>Corresponding authors &nbsp; <a href="mailto:zunhai.su@connect.hku.hk">Zunhai Su</a> · <a href="mailto:nwong@eee.hku.hk">Ngai Wong</a>
 </p>
 
 <p align="center">
@@ -43,16 +43,17 @@ The [survey](Survey.pdf) follows a sampled token from generation to the policy u
 |---|---|---|
 | Which interventions have been tested? | §3, Tables 1–2 | Appendix A, pp. 11–15 · Study selection, taxonomy, timeline and source tables |
 | Why can a token lose its gradient? | §§1–2, Figure 1 | Appendix B, pp. 15–19 · Worked examples of rounding, clipping and reweighting |
-| Does the choice of learning rule depend on precision? | §3.3, Figure 2 and Table 3 | Appendix C, p. 19 · Scores for all four combinations in each comparison |
-| Can equal clipping rates conceal different updates? | §4, Tables 4–5 | Appendix D, pp. 19–22 · Bounds, counterexamples and shared parameters |
+| Does the choice of learning rule depend on precision? | §3.3, Figure 2 and Table 3 | [Appendix C, p. 19](Survey.pdf#page=19) · Joint interventions and controls |
+| Can equal clipping rates conceal different updates? | §4, Tables 4–5 | Appendix D, pp. 20–22 · Bounds, counterexamples and shared parameters |
 | Does a reported gain survive a different task mix? | §5, Figure 3 and Table 6 | Appendix E, pp. 22–23 · Task scores, weighting and time to target |
 | Which quantities do different studies actually measure? | §4, Table 5 | [Appendix F, pp. 24–26](Survey.pdf#page=24) · Evidence across 32 studies, precision settings and diagnostics |
-| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 27–29](Survey.pdf#page=27) · Matched controls, task weights and system costs |
+| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 27–29](Survey.pdf#page=27) · Matched comparisons across nine studies, task weights and system costs |
 | How could we test the effect on gradients? | §4.4 | [Appendix H, pp. 30–31](Survey.pdf#page=30) · Proposed replay protocol, controls and failure criteria |
+| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix I, p. 32](Survey.pdf#page=32) · Tests of selective correction, communication budgets and sustained learning |
 
 ## Taxonomy
 
-We classify **operations within methods**. Of the 19 studies focused on low precision, two examine learning rules alone. Among the 13 broader methods tested under quantization, 11 do so. Eight studies span both families, and three report all four combinations for a joint comparison (Tables 2–3). A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) varies the sampling correction (B1) in a separate comparison alongside its gating and repair rule (B2). [TRACE, §4.4](https://arxiv.org/html/2610.07767v2#S4.SS4) compares alignment with a loss combining TIS and Score Centering. We assign TRACE to A1 because the comparison does not isolate either loss component.
+We classify **operations within methods**. Of the 19 studies focused on low precision, two examine learning rules alone. Among the 13 broader methods tested under quantization, 11 do so. Eight studies span both families. A separate question is whether the experiments compare two learning rules in two numerical settings. Nine studies allow that comparison, including four that propose only learning rules ([Table 14](Survey.pdf#page=27)). A method can use a correction without studying it. For example, KV4-RL holds truncated importance sampling fixed while varying cache precision. [TRIAGE, Figure 5](https://arxiv.org/abs/2610.07043v2) varies the sampling correction (B1) in a separate comparison alongside its gating and repair rule (B2). [TRACE, §4.4](https://arxiv.org/html/2610.07767v2#S4.SS4) compares alignment with a loss combining TIS and Score Centering. We assign TRACE to A1 because the comparison does not isolate either loss component.
 
 <p align="center">
   <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
@@ -79,7 +80,7 @@ Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each metho
 |---|---|---|
 | A log-probability gap grows during asynchronous training. | Rescore the recorded token at the collection checkpoint and at the current checkpoint. Match decoding rules and cache state. | §2.1, Eq. 1 |
 | More ratios leave the clipping interval. | Identify the denominator, hold advantages fixed and compare the tokens whose surrogate slope actually changes. | §§2.2 and 4.1, Eq. 3 |
-| Training remains stable through the last checkpoint. | Report the training horizon and time above a quality target. A longer run may reveal delayed failure. | §§5.4 and 6 |
+| Training remains stable through the last checkpoint. | Report the training horizon and time above a quality target. A longer run may reveal delayed failure. | §§5.3 and 6.3 |
 | Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Eq. 10 and Fig. 16 |
 
 ## Research findings
@@ -92,13 +93,13 @@ Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each metho
   <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
 </p>
 
-**Which evidence is still missing?** Among eight studies spanning both families, QaRL, Draw Once and FourSight report all four scores needed to compare two learning rules under two numerical settings. A separate set of studies reports gradient directions. [Table 11](Survey.pdf#page=24) shows the evidence for each study. The [paired replay design](Survey.pdf#page=30) would test both effects on the same quantized rollouts.
+**Which evidence is still missing?** DLC reports both task scores and gradient angles. Its angles compare predicted and observed bias. None of the comparisons in [Table 5](Survey.pdf#page=6) traces how clipping changes the active tokens for each advantage sign and the resulting parameter gradient on the same low-precision batch. The [paired replay protocol](Survey.pdf#page=30) would test that link.
 
 **What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. In a constructed example, the overlap between logit gradients reaches 0.988 while the parameter gradients point in opposite directions (Appendix D.3, pp. 21–22).
 
 **What does a 50% clipping rate tell us?** In the four-action construction in Appendix D, two rules each clip half the draws within each advantage sign. One retains actions 2 and 3. The other retains 1 and 4. Across all 256 ordered groups, their expected gradients with respect to shared logits are orthogonal. This is a mathematical example. A gradient rotation alone does not tell us whether reward will fall.
 
-**Does a learning rule help equally across precisions?** In [QaRL, Tables 3 and 6](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO scores **1.0 percentage point below** GRPO in BF16 and **2.9 points above** it with four-bit weights. TBPO changes response weighting, clipping and masking together. These scores measure the combined effect.
+**When should the learning rule change?** In [QaRL](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO trails GRPO by **1.0 point** in BF16 and leads by **2.9 points** with four-bit weights. Both rules lose accuracy. In [InterQ-RL](https://arxiv.org/abs/2610.35303v2), adding quantization-aware training to the learner shrinks the advantage of AIS over TIS on ALFWorld from **28.20 to 2.11 points**. The larger change leaves the same rule ahead. [Table 3](Survey.pdf#page=5) separates changes in the size of a gain from reversals in rank.
 
 **How much does compensation change the gain from filtering?** In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), subtract the gain from filtering alone from the gain with precision compensation, keeping FP4 inference fixed.
 
@@ -113,10 +114,11 @@ All entries are percentage points calculated from published scores. For FSDP, re
 
 **Closer scores can cost more.** In [EpiLoRA, Tables 34–35](https://arxiv.org/abs/2611.03899v1), the mean absolute log-probability gap over steps 181–200 fell from 0.0220 to 0.0075, while the cost of 200 steps rose from 3.10 to 4.20 H100 GPU-hours. The two systems differed in activation precision and sampling correction, so this comparison cannot isolate either effect.
 
-**A reported gain can depend on a single task.** Both [TRACE](https://arxiv.org/abs/2610.07767v2) and [KV4-RL](https://arxiv.org/abs/2610.14448v1) report gains of 0.4 percentage points over their respective BF16 baselines. The chart recomputes each mean after omitting one task at a time, keeping the published checkpoints fixed.
+**A reported gain can depend on a single task.** In **six of eleven** comparisons with BF16, omitting one task reverses the sign of the mean difference. [TRACE](https://arxiv.org/abs/2610.07767v2) at 35B and [KV4-RL](https://arxiv.org/abs/2610.14448v1) at 8B each gain about 0.4 percentage points. With one task omitted, the TRACE difference ranges from −0.33 to +1.43 points and the KV4-RL difference from +0.22 to +0.60. [Figure 15](Survey.pdf#page=23) breaks down the first three rows by task.
 
 <p align="center">
-  <a href="figures/readme/task-sensitivity.png"><img src="figures/readme/task-sensitivity.png" width="900" alt="Task differences within TRACE, TRIAGE and KV4-RL. Omitting a task reverses the mean difference versus BF16 in two, one and zero cases, respectively, under the plotted metrics."></a>
+  <a href="figures/readme/task-sensitivity.png"><img src="figures/readme/task-sensitivity.png" width="900" alt="Eleven comparisons with BF16. Diamonds show mean differences and ticks show the effect of omitting one task. Purple rows indicate sign reversals."></a><br>
+  <sub>Differences in percentage points. Jet-RL uses Llama (L) or Qwen (Q) at 8K or 16K. The star marks DeepMATH.</sub>
 </p>
 
 **The baseline and scoring rule matter.** In [KV4-RL, Tables 1 and A5](https://arxiv.org/html/2610.14448v1), selective protection at 8B improves on uniform four-bit caching across all six tasks. Against BF16, omitting AIME25 leaves a **+0.22** point mean difference for avg@k (fraction of correct answers) and **−0.48** for pass@k (at least one correct answer). These comparisons measure sensitivity to the evaluation choices at fixed checkpoints. They cannot establish training variance or rank methods across studies.
