@@ -6,7 +6,8 @@
 |:--|:--|:--|
 | [How far does the gradient turn?](../Survey.pdf#page=7) | Which ratio determines clipping, with responses and advantages fixed | Cosine distance between full parameter gradients |
 | [Is a switch useful?](../Survey.pdf#page=38) | One real update from a common optimizer state, with each of ten candidate batches | Signed accuracy gain on new questions per decision |
-| [When should we regenerate a batch?](../Survey.pdf#page=40) | Timing of one redraw per ten updates, with each policy generating its own training responses | Mean accuracy per answer after 40 updates |
+| [Does precision help on a fresh draw?](../Survey.pdf#page=40) | Keep the original FP8 batch, redraw at FP8 or redraw at BF16 | Accuracy after one combined-clipping update |
+| [When should we regenerate a batch?](../Survey.pdf#page=41) | Timing of one redraw per ten updates, with each policy generating its own training responses | Mean accuracy per answer after 40 updates |
 
 The diagnostic 1 − Ω is a cosine distance in stacked logit space. Its first test asks how well it predicts a different distance, measured between full parameter gradients before AdamW. Its second test asks whether using that signal to pick one of ten batches improves accuracy.
 
@@ -49,9 +50,27 @@ The largest-token share divides the largest squared logit-gradient contribution 
 
 Choosing the largest measured parameter-gradient distance instead of estimating it gave a mean within-state rank correlation of +0.013 with signed accuracy gain. The selected updates corrected 291 answers and lost 290 correct answers. Their gain over a uniformly chosen switch was +0.006 percentage points per decision [−0.057, +0.068]. The two draws gave a mean rank correlation of 0.062 for observed gains. Sampling noise may attenuate the relationship with signed gain. This check gives no upper bound on the performance of other selectors. [Tables 27 and 28](../Survey.pdf#page=39) distinguish the primary test from the exploratory comparisons.
 
+## One-step redraws
+
+[![One-step accuracy changes and targeting gains](../figures/readme/redraw-contrasts.png)](../Survey.pdf#page=40)
+
+We evaluated three alternatives at each of the same 120 fifth-step candidates. **A** retained the original FP8 training responses. **B** drew fresh responses at FP8. **F** used BF16 with the same training questions, frozen weights and new Gumbel stream as B. All branches used a BF16 cache. Each used its own tokens, behavior probabilities, learner scores and group advantages to take one combined-clipping update from the same AdamW state.
+
+The learners answered the same 512 held-out GSM8K questions twice at BF16 with paired evaluation randomness. We reused 122,880 A answers and generated 245,760 B and F answers combined. Accuracies were 67.347% (A), 67.450% (B) and 67.382% (F). Averaging the absolute old–sampler log gap first over sampled tokens and then over batches gave 0.0546 for B and 0.0083 for F.
+
+| Action | Mean change over all candidates (pp) | Gain from targeting one in ten (pp per decision) |
+|:--|:--|:--|
+| F − B · raise precision on a new draw | −0.0684 [−0.2856, +0.1481] | +0.0093 [−0.0527, +0.0729] |
+| B − A · draw again at FP8 | +0.1034 [−0.1050, +0.3076] | −0.0128 [−0.0786, +0.0571] |
+| F − A · replace an existing FP8 batch | +0.0350 [−0.1961, +0.2596] | −0.0035 [−0.0702, +0.0647] |
+
+Within each state, we subtracted the mean contrast across ten alternatives from the contrast at the largest original 1 − Ω and divided by ten. This gives the expected gain per decision at a 10% allocation rate. We averaged over twelve states. Paired 95% intervals independently resample states and evaluation questions 10,000 times. The point estimates add across contrasts. Their interval endpoints need not.
+
+For F − B, the mean within-state rank correlation of 1 − Ω with accuracy change was −0.041. Strict scoring gave +0.0073 points per decision [−0.0617, +0.0745]. For F − A, **283 wrong answers became correct and 283 correct answers became wrong** among the 12,288 answer pairs on the selected batches. This exploratory follow-up reuses the training states and evaluation questions. It tests selection without an online threshold and leaves the interaction of clipping rule and rollout precision open.
+
 ## Matched redraws
 
-[![Matched gradient distances and online accuracy after forty updates](../figures/readme/precision-and-accuracy.png)](../Survey.pdf#page=40)
+[![Matched gradient distances and online accuracy after forty updates](../figures/readme/precision-and-accuracy.png)](../Survey.pdf#page=41)
 
 At each intervention, we held the learner, frozen sampler and questions fixed. Fresh FP8 and BF16 samples shared a new stream of Gumbel draws. Each supplied its own answers, log probabilities and advantages. We computed the cosine distance D between combined and separate clipping gradients within that batch. Only the BF16 redraw advanced these training paths.
 
@@ -65,7 +84,7 @@ Under proxy selection, another FP8 draw already reduced mean D by 0.0897. Compar
 
 ## Online selection
 
-All six policies start from the same Qwen3-1.7B weights. Each pair shares question order and random streams within a seed. The fixed policies use their original FP8 batches. Every redraw policy uses combined clipping, regenerates all answers for the selected batch from the same frozen weights, and recomputes advantages. The four redraw policies each spent 16 replacements across four seeds.
+All six policies start from the same Qwen3-1.7B weights. The four redraw arms apply combined clipping on both retained and replaced batches. The sampler and proximal anchor refresh before steps 1, 6, 11 and every fifth step thereafter. Each pair shares question order and random streams within a seed. The fixed policies use their original FP8 batches. Every redraw policy uses combined clipping, regenerates all answers for the selected batch from the same frozen weights, and recomputes advantages. The four redraw policies each spent 16 replacements across four seeds.
 
 | Policy | Step 20 (%) | Step 40 (%) | Strict at 40 (%) | Slot 10 | Mean seconds |
 |:--|--:|--:|--:|--:|--:|
@@ -78,7 +97,7 @@ All six policies start from the same Qwen3-1.7B weights. Each pair shares questi
 
 Training times include the common diagnostic overhead and discarded responses. Checkpoint evaluation is excluded. A matched number of redraws can take different amounts of time.
 
-[![Redraw positions and accuracy gains across paired seeds](../figures/readme/online-redraws.png)](../Survey.pdf#page=40)
+[![Redraw positions and accuracy gains across paired seeds](../figures/readme/online-redraws.png)](../Survey.pdf#page=41)
 
 **Trigger calibration.** With *r* positions remaining, the gate compares its score with the 1 − 1/*r* quantile of 40 pilot batches. Every block that reaches slot ten must use its remaining redraw. Replaying the full-vocabulary score with its own thresholds on the observed proxy histories gives the same first trigger in 16 of 16 blocks. Nine reached the mandatory last slot. This offline calculation adds no seventh training arm. The FP8 control can change later model states and trigger times, so it cannot isolate the effect of precision at a fixed history.
 

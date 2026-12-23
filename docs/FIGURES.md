@@ -50,7 +50,8 @@ Follow a figure title to open the image, or a page number to read its caption an
 |:--|:--:|:--|
 | [20. Ranking virtual updates](../figures/readme/batch-ranks.png) | [37](../Survey.pdf#page=37) | Each row compares eight batches from one task and seed. The target is disagreement between two hypothetical BF16 weight increments. |
 | [21. From gradients to model outputs](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The left panel compares rotation at successive stages. The right shows how well the same score ranks ten candidates within each of twelve states. |
-| [22. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [40](../Survey.pdf#page=40) | Compare the two fresh draws in panel a to isolate precision at the same state. Panel b compares four paired seeds per policy after 40 updates. |
+| [22. Precision and the value of a redraw](../figures/readme/redraw-contrasts.png) | [40](../Survey.pdf#page=40) | The first row isolates the change in precision on fresh draws. The last measures the effect of replacing an existing FP8 batch. |
+| [23. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [41](../Survey.pdf#page=41) | Compare the two fresh draws in panel a to isolate precision at the same state. Panel b compares four paired seeds per policy after 40 updates. |
 
 ### Reading the three experimental comparisons
 
@@ -58,9 +59,11 @@ Follow a figure title to open the image, or a page number to read its caption an
 
 **Figure 21** follows the same 120 pairs of updates. Panel a compares the two clipping rules at each stage. Each thin line connects medians from one state. The diamonds pool the pairs. In panel b, dots represent correlations from individual states and diamonds show their means. [Table 27](../Survey.pdf#page=39) reports the accuracy gain from switching once in ten decisions.
 
-**Figure 22** pairs fresh FP8 and BF16 draws at 48 observed intervention points. The height of a bar measures the distance between two clipping gradients on the same responses. The paired-seed plot measures a different quantity, the accuracy of proxy-timed BF16 redraws minus the accuracy of each alternative policy after 40 updates.
+**Figure 22** compares three one-step actions across all ten candidates and under a one-in-ten redraw budget. Table 29 holds the two fresh draws fixed and changes the score used to target the intervention.
 
-**Table 29** shows where each policy spent its 16 replacements. The [timing breakdown](../figures/readme/online-redraws.png) also shows the exploratory step-20 comparison. Uniform timing schedules its slot in advance. A gate that reaches the last slot has no remaining choice.
+**Figure 23** pairs fresh FP8 and BF16 draws at 48 observed intervention points. The height of a bar measures the distance between two clipping gradients on the same responses. The paired-seed plot measures a different quantity, the accuracy of proxy-timed BF16 redraws minus the accuracy of each alternative policy after 40 updates.
+
+**Table 30** shows where each policy spent its 16 replacements. The [timing breakdown](../figures/readme/online-redraws.png) also shows the exploratory step-20 comparison. Uniform timing schedules its slot in advance. A gate that reaches the last slot has no remaining choice.
 
 ## Earlier SVG gallery
 

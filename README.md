@@ -48,7 +48,7 @@ The [survey](Survey.pdf) asks when lower precision calls for a different learnin
 
 - **Which rule works best?** Among [twelve matched comparisons](Survey.pdf#page=29), two ranking reversals survive score rounding. Only one involves changing bit width.
 - **Which batches are sensitive to clipping?** Across twelve Qwen3-1.7B states, the [logit-gradient distance](Survey.pdf#page=7) has a mean rank correlation of **0.86** with parameter-gradient rotation and **−0.02** with signed one-step accuracy gain.
-- **When should we spend more on sampling?** [Paired BF16 redraws](Survey.pdf#page=40) reduced gradient disagreement locally. Using a proxy to time those redraws gave no clear accuracy gain over uniform timing after 40 updates.
+- **Which batches warrant a higher-precision redraw?** With the same random draws, switching from FP8 to BF16 [reduced the log-probability gap by 85%](Survey.pdf#page=40). Targeting batches by gradient sensitivity showed no clear accuracy advantage over random selection, either after one update or in a [40-step test with a proxy](Survey.pdf#page=41).
 
 | Question | Main text | Supporting material |
 |---|---|---|
@@ -61,7 +61,8 @@ The [survey](Survey.pdf) asks when lower precision calls for a different learnin
 | Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 29–32](Survey.pdf#page=29) · Matched comparisons across nine studies, task weights and system costs |
 | Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 33–37](Survey.pdf#page=33) · FP8 replay, held-out errors, virtual updates and batch rankings |
 | Does switching help on new problems? | [§5.1, p. 7](Survey.pdf#page=7) | [Appendix I, pp. 38–39](Survey.pdf#page=38) · Paired fifth updates and accuracy on new GSM8K questions |
-| When should a batch be redrawn? | [§5.1 and §6](Survey.pdf#page=7) | [Appendix J, p. 40](Survey.pdf#page=40) · Six policies, paired seeds and the timing of BF16 redraws |
+| What does higher precision add to a fresh draw? | [§5.1](Survey.pdf#page=7) | [Appendix I.2, p. 40](Survey.pdf#page=40) · Three alternatives at the same training state |
+| When should a batch be redrawn? | [§5.1 and §6](Survey.pdf#page=7) | [Appendix J, p. 41](Survey.pdf#page=41) · Six policies, paired seeds and the timing of BF16 redraws |
 
 ## Taxonomy
 
@@ -179,9 +180,21 @@ For the decision test, we used separate clipping on one batch in ten and combine
 
 [Figure 21 and Table 26 · From gradient rotation to model outputs](Survey.pdf#page=38) · [Tables 27–28 · Switching and token concentration](Survey.pdf#page=39)
 
+### Precision and resampling
+
+**What does higher precision add to a fresh draw?** For each of the 120 candidate updates, we held combined clipping fixed and compared keeping the original FP8 batch with drawing again at FP8 or BF16. The two new draws used the same training questions, frozen model and Gumbel noise. Raising precision reduced the mean absolute log-probability gap from **0.0546 to 0.0083**. On fresh evaluation questions the mean accuracy difference was **−0.0684 percentage points** (95% interval −0.2856 to +0.1481).
+
+<p align="center">
+  <a href="figures/readme/redraw-contrasts.png"><img src="figures/readme/redraw-contrasts.png" width="930" alt="Three one-step contrasts compare higher precision, new sampling and total replacement. The intervals for average and targeted accuracy gains all cross zero."></a>
+</p>
+
+**What if we already have a batch?** Replacing one FP8 batch in ten changes both the sample and its precision. Compared with uniform choice, picking the highest original 1 − Ω gave **−0.0035 points per decision** (−0.0702 to +0.0647). The precision component was +0.0093 and the contribution of drawing again at FP8 was −0.0128. This exploratory test ranks all ten candidates at once. It needs no online threshold.
+
+[Figure 22 and Table 29 · One-step redraws](Survey.pdf#page=40) · [Paired estimates and controls](docs/EXPERIMENTS.md#one-step-redraws)
+
 ### Online redraws
 
-**Can the same idea guide a decision during training?** The one-step test chooses a clipping rule for an existing batch. The online test keeps combined clipping fixed and chooses when to generate fresh answers. Each policy that redraws has one replacement in every ten updates.
+**Can the same idea guide a decision during training?** The online test keeps combined clipping fixed and chooses when to generate fresh answers as training proceeds. Each policy that redraws has one replacement in every ten updates.
 
 **What did higher precision change?** At 16 proxy-selected slots, the mean distance between the two clipping gradients was 0.533 on the original FP8 responses. With fresh draws at the same state, it was **0.443 for FP8 and 0.090 for BF16**. It fell in 14 of 16 pairs. Each distance compares clipping rules on the same batch of answers.
 
@@ -193,7 +206,7 @@ For the decision test, we used separate clipping on one batch in ten and combine
 
 The proxy gate reached the mandatory final slot in **9 of 16 blocks**. Its threshold left little room for choice in those blocks. The comparison provides no clear evidence of an advantage at this budget. Whether a better calibrated gate would help remains open.
 
-[Figure 22 and Table 29 · Online results](Survey.pdf#page=40) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
+[Figure 23 and Table 30 · Online results](Survey.pdf#page=41) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
 
 ### Choosing a learning rule
 
