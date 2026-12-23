@@ -12,6 +12,27 @@ The diagnostic 1 − Ω is a cosine distance in stacked logit space. Its first t
 
 The full overlap uses the vocabulary distribution. The online gate uses the sampled-token approximation. The online and one-step evaluations use disjoint sets of 512 GSM8K questions.
 
+## After the optimizer
+
+[Figure 21](../Survey.pdf#page=38) follows the 120 paired fifth updates from the selection test. This retrospective analysis uses the same candidate batches for all stages. The earlier [virtual updates](../Survey.pdf#page=37) use a different replay sample.
+
+| Quantity compared between the two clipping rules | Mean within-state Spearman correlation with 1 − Ω |
+|:--|--:|
+| Gradient cosine distance | 0.859 |
+| FP32 AdamW increment cosine distance | 0.875 |
+| BF16 increment cosine distance | 0.876 |
+| Mean total variation on fixed prefixes | 0.001 |
+| Mean Jensen–Shannon divergence on fixed prefixes | 0.116 |
+| Fraction of paired generations with different token sequences | 0.057 |
+| Fraction with different correctness | 0.002 |
+| Signed difference in observed accuracy | −0.023 |
+
+Each distance compares the two branches at one stage. For FP32 and BF16, we subtract the common starting weights in the corresponding precision. Global gradient clipping changed cosine distance by at most 1.3 × 10⁻⁹. AdamW reduced it in 120 of 120 pairs. Its median across pairs fell from 0.356 to 0.118 and rose to 0.141 after BF16 conversion. The mean rank correlation between gradient distance and BF16 increment distance was 0.966. In the separate [virtual updates](../Survey.pdf#page=37) at 1.7B, the correlation of 1 − Ω with BF16 increment distance was 0.375, versus 0.876 here. The virtual comparison ranks eight batches within task and seed. The real updates rank ten candidates within each GSM8K state.
+
+We fixed the first pre-update answer to each of the first 32 held-out questions per state and scored both branches after 0, 8, 24 and 48 tokens where a next token existed. The branches shared 1,507 state-specific prefixes. We averaged full-vocabulary discrepancies over prefixes per candidate. Median total variation was 0.00976. Even the measured BF16 increment distance had a mean rank correlation of only 0.104 with total variation. Replacing cosine distance by the Euclidean norm of the difference between increments gave 0.106. Both checks use the same 120 updates.
+
+The same 32 questions recur across states. Small candidate differences, finite precision and limited prefix coverage can all affect rankings. The experiment cannot establish a causal explanation for weak transfer to measured behavior.
+
 ## Why a large change can have a small signed gain
 
 We reused the 120 candidate fifth updates in two exploratory checks. Both concern switching clipping rules. No batch was regenerated in these checks.
@@ -26,7 +47,7 @@ We reused the 120 candidate fifth updates in two exploratory checks. Both concer
 
 The largest-token share divides the largest squared logit-gradient contribution by the sum over tokens with different masks. It describes the stacked **logit** gradient difference. Shared model parameters can combine those contributions differently.
 
-Choosing the largest measured parameter-gradient distance instead of estimating it gave a mean within-state rank correlation of +0.013 with signed accuracy gain. The selected updates corrected 291 answers and lost 290 correct answers. Their gain over a uniformly chosen switch was +0.006 percentage points per decision [−0.057, +0.068]. Rankings of gains varied across the two draws. This check gives no upper bound on the performance of other selectors. [Tables 27 and 28](../Survey.pdf#page=39) distinguish the primary test from the exploratory comparisons.
+Choosing the largest measured parameter-gradient distance instead of estimating it gave a mean within-state rank correlation of +0.013 with signed accuracy gain. The selected updates corrected 291 answers and lost 290 correct answers. Their gain over a uniformly chosen switch was +0.006 percentage points per decision [−0.057, +0.068]. The two draws gave a mean rank correlation of 0.062 for observed gains. Sampling noise may attenuate the relationship with signed gain. This check gives no upper bound on the performance of other selectors. [Tables 27 and 28](../Survey.pdf#page=39) distinguish the primary test from the exploratory comparisons.
 
 ## Matched redraws
 

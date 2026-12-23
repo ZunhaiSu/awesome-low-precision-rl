@@ -12,7 +12,7 @@ Follow a figure title to open the image, or a page number to read its caption an
 | [1. One token, two clipping rules](../figures/readme/overview.png) | [1](../Survey.pdf#page=1) | The same token reaches the plateau only under combined clipping. The lower bars span the middle half of 403 groups, with markers at the medians. |
 | [2. Four types of intervention](../figures/readme/interventions.png) | [2](../Survey.pdf#page=2) | Read across a row to see which operations a study combines. Diamonds identify studies with matched comparisons in Table 15. |
 | [3. When the preferred rule changes](../figures/readme/decision.png) | [4](../Survey.pdf#page=4) | Only QaRL crosses zero after every single-task omission. The protected FourSight margin lies within rounding error. |
-| [4. From gradient rotation to accuracy](../figures/readme/omega-results.png) | [7](../Survey.pdf#page=7) | Panel c orders the twelve states by correlation with signed accuracy gain. Diamonds for gradient rotation cluster near the right edge, while the gain correlations lie on both sides of zero. |
+| [4. From gradient rotation to accuracy](../figures/readme/omega-results.png) | [7](../Survey.pdf#page=7) | Panel c shows how well the logit score ranks gradient distance, BF16 increments, total variation, correctness flips and accuracy gain. Diamonds mark the means across twelve states. |
 
 ## Mechanisms and measurements
 
@@ -49,14 +49,14 @@ Follow a figure title to open the image, or a page number to read its caption an
 | Figure | Page | What to look for |
 |:--|:--:|:--|
 | [20. Ranking virtual updates](../figures/readme/batch-ranks.png) | [37](../Survey.pdf#page=37) | Each row compares eight batches from one task and seed. The target is disagreement between two hypothetical BF16 weight increments. |
-| [21. Accuracy gain from switching](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The dashed line marks the mean over twelve states. Four gains are positive and eight are negative. The right compares four selection rules against uniform choice, with crossed 95% intervals. |
+| [21. From gradients to model outputs](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The left panel compares rotation at successive stages. The right shows how well the same score ranks ten candidates within each of twelve states. |
 | [22. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [40](../Survey.pdf#page=40) | Compare the two fresh draws in panel a to isolate precision at the same state. Panel b compares four paired seeds per policy after 40 updates. |
 
 ### Reading the three experimental comparisons
 
 **Figure 4** uses a diagonal for equal distances and a vertical dashed line for a decrease of 0.01 in prediction error. The intervals in panel b condition on the fitted predictors and the observed trajectories. Panel c changes the unit of analysis. Each row summarizes ten candidate fifth updates from a single state.
 
-**Figure 21** compares choosing one of those ten batches by score with choosing uniformly. Each left-hand bar is the difference for one state, divided by ten to express it per decision. The intervals on the right resample states and evaluation questions.
+**Figure 21** follows the same 120 pairs of updates. Panel a compares the two clipping rules at each stage. Each thin line connects medians from one state. The diamonds pool the pairs. In panel b, dots represent correlations from individual states and diamonds show their means. [Table 27](../Survey.pdf#page=39) reports the accuracy gain from switching once in ten decisions.
 
 **Figure 22** pairs fresh FP8 and BF16 draws at 48 observed intervention points. The height of a bar measures the distance between two clipping gradients on the same responses. The paired-seed plot measures a different quantity, the accuracy of proxy-timed BF16 redraws minus the accuracy of each alternative policy after 40 updates.
 

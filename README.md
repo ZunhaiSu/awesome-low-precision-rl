@@ -122,7 +122,7 @@ We replayed **the same FP8 responses** with fixed advantages and uncapped correc
 At collection, combined clipping suppressed a median **2.8% of tokens** but removed a median **29.9% of the squared logit-gradient norm**. The norm share exceeded the token share in 393 of 403 groups. These [post hoc summaries](Survey.pdf#page=33) give each eligible group one vote across all folds. The pooled rates above give each token one vote. The prediction errors below use held-out questions.
 
 <p align="center">
-  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. For ten alternative updates per state, mean rank correlation with the full score is 0.86 for gradient rotation and −0.02 for accuracy gain."></a>
+  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. Over ten alternative updates per state the score tracks gradient and BF16 rotation closely. Its mean correlations with total variation, correctness flips and signed accuracy gains are near zero."></a>
 </p>
 
 **Which tokens matter?** Weighting active tokens by their squared logit-gradient norms gives an overlap Ω equal to the cosine between stacked logit gradients. Shared parameters can rotate these vectors during backpropagation, so we tested whether Ω helps predict the resulting distance. Each row reports held-out mean absolute error after four updates. Lower is better.
@@ -151,8 +151,12 @@ At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω,
 **Would switching rules on the largest predicted rotations improve accuracy?** We ran four updates on each of twelve independent Qwen3-1.7B training streams. Each state supplied ten alternatives for step five. On every batch we applied both clipping rules from the same AdamW state, then drew two BF16 answers per policy on each of 512 new GSM8K questions.
 
 <p align="center">
-  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="Selecting the largest full score improves on uniform switching at four of twelve states. The four intervals for mean switching gains all include zero."></a>
+  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="On the same 120 candidate batches, distance falls after AdamW. Batch rankings remain strongly associated with the diagnostic for updates but weakly for next-token distributions and observed accuracy."></a>
 </p>
+
+**Does AdamW erase the ranking?** We followed the same 120 pairs of fifth updates from gradients to answers. AdamW reduced the cosine distance between the two rules in every pair. The median fell from **0.356** for gradients to **0.118** for FP32 increments and rose to **0.141** for BF16 increments. The diagnostic still ranked the batches well at all three stages, with mean within-state Spearman correlations of **0.859**, **0.875** and **0.876**.
+
+On 1,507 state-specific prefixes, the correlation with total variation between next-token distributions was **0.001**. Across individual states it ranged from −0.612 to +0.661. This [post hoc comparison](docs/EXPERIMENTS.md#after-the-optimizer) uses prefixes from only 32 questions. The virtual-step analysis above uses separate batches.
 
 **Which scores locate large gradient rotations?** We ranked the ten alternatives within each state by each diagnostic and compared those ranks with the cosine distance between the two full parameter gradients before AdamW. The following correlations average across the twelve states.
 
@@ -173,7 +177,7 @@ For the decision test, we used separate clipping on one batch in ten and combine
 
 **Could a better estimate of rotation solve the problem?** In a post hoc check, we picked the largest *measured* gradient distance at each state. Among 12,288 paired answers, 291 went from wrong to right and 290 went from right to wrong. Relative to a uniform switch, the gain was +0.006 percentage points per decision [−0.057, +0.068]. This check reuses the original batches.
 
-[Figure 21 and Table 26 · Switching gains and gradient rankings](Survey.pdf#page=38) · [Tables 27–28 · Switching and token concentration](Survey.pdf#page=39)
+[Figure 21 and Table 26 · From gradient rotation to model outputs](Survey.pdf#page=38) · [Tables 27–28 · Switching and token concentration](Survey.pdf#page=39)
 
 ### Online redraws
 
