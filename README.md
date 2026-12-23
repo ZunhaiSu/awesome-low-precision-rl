@@ -1,14 +1,14 @@
 <h1 align="center">Awesome Low-Precision RL</h1>
 
 <p align="center">
-  <strong>Training–Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey</strong><br>
+  <strong>How Low Precision Shapes Policy Updates: A Survey of Training–Rollout Mismatch in LLM Reinforcement Learning</strong><br>
 </p>
 
 <p align="center">
   Zunhai Su<sup>1,†,*</sup> · Wei Wu<sup>2,†</sup> · Yifan Zhang<sup>2,†</sup> · Chao Zhang<sup>2</sup> · Yuxuan Sun<sup>2</sup><br>
-  Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup> · Xin Wang<sup>3</sup> · Zhongwei Wan<sup>3</sup><br>
-  Zhen Li<sup>4</sup> · Yiming Zhang<sup>4</sup> · Jianchao Tan<sup>2</sup> · Kefeng Zhang<sup>2</sup><br>
-  Yuchen Xie<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Hongxia Yang<sup>4</sup> · Ngai Wong<sup>1,*</sup><br>
+  He Xiao<sup>1</sup> · Junlin Li<sup>1</sup> · Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup><br>
+  Xin Wang<sup>3</sup> · Zhongwei Wan<sup>3</sup> · Zhen Li<sup>4</sup> · Yiming Zhang<sup>4</sup> · Jianchao Tan<sup>2</sup><br>
+  Kefeng Zhang<sup>2</sup> · Yuchen Xie<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Hongxia Yang<sup>4</sup> · Ngai Wong<sup>1,*</sup><br>
   <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan Longcat Team<br>
   <sup>3</sup>The Ohio State University &nbsp;·&nbsp; <sup>4</sup>The Hong Kong Polytechnic University<br>
   <sup>†</sup>Equal contribution &nbsp;·&nbsp; <sup>*</sup>Corresponding authors &nbsp; <a href="mailto:zunhai.su@connect.hku.hk">Zunhai Su</a> · <a href="mailto:nwong@eee.hku.hk">Ngai Wong</a>
@@ -17,22 +17,22 @@
 <p align="center">
   <a href="Survey.pdf"><strong>Read the survey</strong></a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/ZunhaiSu/awesome-low-precision-rl/main/Survey.pdf">Download PDF</a> &nbsp;·&nbsp;
-  <a href="https://www.preprints.org/manuscript/202610.2922">Preprint</a> &nbsp;·&nbsp;
+  <a href="https://www.preprints.org/manuscript/202610.2922">Earlier preprint</a> &nbsp;·&nbsp;
   <a href="#paper-catalog">Paper catalog</a> &nbsp;·&nbsp;
   <a href="papers/README.md">Reading library</a> &nbsp;·&nbsp;
   <a href="#citation">Cite</a>
 </p>
 
-**A rollout can be off-policy before the first gradient step.** Even at the same checkpoint, the sampler and learner can assign different probabilities to the same token. When does that discrepancy change what the model learns?
+**How does a cheaper rollout change the next policy update?** A sampler generates tokens and a learner scores them again. With low-precision rollouts, their probabilities can disagree even when they share a checkpoint. Clipping can then suppress a useful gradient before the learner takes its first step.
 
 <p align="center">
-  <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="900" alt="A positive-advantage token has ratio 1.30 against the sampler and 1.00 against the frozen learner. Only the first lies on the clipping plateau."></a>
+  <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="480" alt="The sampler and learner score the same token at a shared checkpoint. The combined ratio reaches the clipping plateau while the policy ratio remains active. Four interventions address the probabilities or the learning rule."></a>
 </p>
 
-**The example in Figures 1 and 9.** The numbers are illustrative. For one token with advantage +1, the sampler assigns probability 0.50 and the learner assigns 0.65. The learner-to-sampler ratio is **0.65 / 0.50 = 1.30**. Clipping that ratio at **1.20** puts the term on the flat part of the curve, so its gradient is zero.
+**One token, two ways to intervene.** Suppose a token with positive advantage has sampling probability 0.50 and learner probability 0.65. The combined ratio is **1.30**. Clipping it at **1.20** gives this token zero slope in the policy objective. [Figure 9](Survey.pdf#page=17) works through the example.
 
-- **A · Numerical design** changes how the engines compute probabilities. If aligned rounding brought the learner probability to 0.55, the ratio would fall to **1.10**. Preserving small weight updates is a separate goal and need not narrow the gap.
-- **B · Learning under residual mismatch** changes how the scores enter the update. Keep 0.65 and 0.50. Use **1.30** as a detached sampling weight at the first step and clip the ratio to the frozen learner, initially **0.65 / 0.65 = 1.00**. The term remains active even though the probability gap is unchanged.
+- **A · Numerical design** changes the scores themselves. Aligning execution (A1) could bring the learner probability to 0.55 and the ratio to **1.10**. Preserving the effect of a weight update during export (A2) serves a different purpose and need not close the gap.
+- **B · Learning rules** change how the scores shape an update. The learner can keep **1.30** as a sampling weight (B1) and clip only the ratio to the frozen learner (B2). That second ratio starts at **1.00**, so the term remains active.
 
 ## Contents
 
@@ -44,12 +44,12 @@ The [survey](Survey.pdf) follows a sampled token from generation to the policy u
 
 | Question | Main text | Supporting material |
 |---|---|---|
-| Which interventions have been tested? | §3, Tables 1–2 | Appendix A, pp. 11–15 · Study selection, taxonomy, timeline and source tables |
+| Which interventions have been tested? | [Timeline, p. 2](Survey.pdf#page=2) · §3, Tables 1–2 | [Appendix A, pp. 11–15](Survey.pdf#page=11) · Taxonomy, study selection and source tables |
 | Why can a token lose its gradient? | §§1–2, Figure 1 | Appendix B, pp. 15–19 · Worked examples of rounding, clipping and reweighting |
-| Does the choice of learning rule depend on precision? | §3.3, Figure 2 and Table 3 | [Appendix C, p. 19](Survey.pdf#page=19) · Joint interventions and controls |
-| Can equal clipping rates conceal different updates? | §4, Tables 4–5 | Appendix D, pp. 20–22 · Bounds, counterexamples and shared parameters |
-| Does a reported gain survive a different task mix? | §5, Figure 3 and Table 6 | Appendix E, pp. 22–23 · Task scores, weighting and time to target |
-| Which quantities do different studies actually measure? | §4, Table 5 | [Appendix F, pp. 24–26](Survey.pdf#page=24) · Evidence across 32 studies, precision settings and diagnostics |
+| Does the choice of learning rule depend on precision? | §3.3, Figure 3 and Table 3 | [Appendix C, p. 19](Survey.pdf#page=19) · Joint interventions and controls |
+| Can equal clipping rates conceal different updates? | §4, Table 4 | Appendix D, pp. 20–22 · Bounds, counterexamples and shared parameters |
+| Does a reported gain survive a different task mix? | §5, Figure 4 and Table 5 | Appendix E, pp. 22–23 · Task scores, weighting and time to target |
+| Which quantities do different studies actually measure? | §4.4 and [Table 6](Survey.pdf#page=12) | [Appendix F, pp. 24–26](Survey.pdf#page=24) · Evidence across 32 studies, precision settings and diagnostics |
 | Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 27–29](Survey.pdf#page=27) · Matched comparisons across nine studies, task weights and system costs |
 | How could we test the effect on gradients? | §4.4 | [Appendix H, pp. 30–31](Survey.pdf#page=30) · Proposed replay protocol, controls and failure criteria |
 | When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix I, p. 32](Survey.pdf#page=32) · Tests of selective correction, communication budgets and sustained learning |
@@ -75,7 +75,7 @@ We classify **operations within methods**. Of the 19 studies focused on low prec
   <a href="figures/readme/timeline.png"><img src="figures/readme/timeline.png" width="900" alt="Selected methods by first public release, with representative interventions and up to three institutional marks per study."></a>
 </p>
 
-Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each method links to its reference. Each entry shows up to three affiliations. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
+Dates follow first public release. In [Figure 2](Survey.pdf#page=2), each method links to its reference. Each label from A1 to B2 identifies one intervention, with up to three affiliations per study. The [full map](Survey.pdf#page=12) includes all classified interventions. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
 
 ## Measuring mismatch
 
@@ -96,7 +96,7 @@ Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each metho
   <a href="figures/readme/thresholds.png"><img src="figures/readme/thresholds.png" width="840" alt="Paired ratios for four tokens straddle 1.20 for positive advantages and 0.80 for negative advantages. Each token switches between active and clipped."></a>
 </p>
 
-**Which evidence is still missing?** DLC reports both task scores and gradient angles. Its angles compare predicted and observed bias. None of the comparisons in [Table 5](Survey.pdf#page=6) traces how clipping changes the active tokens for each advantage sign and the resulting parameter gradient on the same low-precision batch. The [paired replay protocol](Survey.pdf#page=30) would test that link.
+**Which evidence is still missing?** DLC reports both task scores and gradient angles. Its angles compare predicted and observed bias. None of the comparisons in [Table 6](Survey.pdf#page=12) traces how clipping changes the active tokens for each advantage sign and the resulting parameter gradient on the same low-precision batch. The [paired replay protocol](Survey.pdf#page=30) would test that link.
 
 **What to measure.** On the same batch, hold advantages fixed and record which terms gain or lose slope under each rule. Then compare the parameter gradients. In a constructed example, the overlap between logit gradients reaches 0.988 while the parameter gradients point in opposite directions (Appendix D.3, pp. 21–22).
 
@@ -105,6 +105,10 @@ Dates follow first public release. In [Figure 5](Survey.pdf#page=12), each metho
 **When should the learning rule change?** In [QaRL](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), TBPO trails GRPO by **1.0 point** in BF16 and leads by **2.9 points** with four-bit weights. Both rules lose accuracy. In [InterQ-RL](https://arxiv.org/abs/2610.35303v2), adding quantization-aware training to the learner shrinks the advantage of AIS over TIS on ALFWorld from **28.20 to 2.11 points**. The larger change leaves the same rule ahead. [Table 3](Survey.pdf#page=5) separates changes in the size of a gain from reversals in rank.
 
 **How much does compensation change the gain from filtering?** In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), subtract the gain from filtering alone from the gain with precision compensation, keeping FP4 inference fixed.
+
+<p align="center">
+  <a href="figures/readme/cross.png"><img src="figures/readme/cross.png" width="540" alt="Impact of channel protection on the gain from filtering in FourSight. MATH-500 changes sign between Megatron and FSDP."></a>
+</p>
 
 | Training engine | MATH-500 | Five-task mean | Mean without AMC23 |
 |---|---:|---:|---:|
@@ -228,7 +232,7 @@ The first two groups correspond to **Tables 7 and 8 in Appendix A**. Each title 
 
 ### Diagnostic comparisons
 
-Table 5 examines what each comparison can tell us about the link between clipping decisions and gradient direction. Three additional studies isolate parts of that question.
+Table 6 examines what each comparison can tell us about the link between clipping decisions and gradient direction. Three additional studies isolate parts of that question.
 
 - [Towards Full Pipeline FP8 Reinforcement Learning for LLMs](https://arxiv.org/abs/2609.22870v1) measures lost slopes against a BF16 shadow on the same batch.
 - [Two Clocks: Why Larger Rollout Batches Learn Slower but Fail on Schedule in Reinforcement Learning with Verifiable Rewards](https://arxiv.org/abs/2610.18853v1) measures the angle between gradients with and without clipping as batches are reused.
@@ -305,8 +309,8 @@ Use the citation below or GitHub's **Cite this repository** control, which uses 
 
 ```bibtex
 @misc{su2026trainingrollout,
-  title  = {Training--Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey},
-  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Wang, Xin and Wan, Zhongwei and Li, Zhen and Zhang, Yiming and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
+  title  = {How Low Precision Shapes Policy Updates: A Survey of Training--Rollout Mismatch in LLM Reinforcement Learning},
+  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiao, He and Li, Junlin and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Wang, Xin and Wan, Zhongwei and Li, Zhen and Zhang, Yiming and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
   year   = {2026},
   url    = {https://github.com/ZunhaiSu/awesome-low-precision-rl}
 }

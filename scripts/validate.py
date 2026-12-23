@@ -131,6 +131,8 @@ expected_authors = [
     ('Zhang', 'Yifan', 'Meituan Longcat Team'),
     ('Zhang', 'Chao', 'Meituan Longcat Team'),
     ('Sun', 'Yuxuan', 'Meituan Longcat Team'),
+    ('Xiao', 'He', 'The University of Hong Kong'),
+    ('Li', 'Junlin', 'The University of Hong Kong'),
     ('Xiong', 'Jing', 'The University of Hong Kong'),
     ('Zhang', 'Hengyuan', 'The University of Hong Kong'),
     ('Tao', 'Chaofan', 'The University of Hong Kong'),

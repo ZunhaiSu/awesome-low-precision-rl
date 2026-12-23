@@ -8,7 +8,7 @@ The primary papers organize neighboring work from different viewpoints. This gui
 |---|---|---|
 | [Generate, Filter, Control, Replay: A Comprehensive Survey of Rollout Strategies for LLM Reinforcement Learning](https://arxiv.org/abs/2605.02913v1) | Lifecycle functions of rollout pipelines. | Provides the broader data-collection context. |
 | [Rollout Efficiency in Reinforcement Learning for Reasoning Large Language Models: A Taxonomy and Future Directions](https://arxiv.org/abs/2609.25463v1) | Mechanisms and bottlenecks of rollout efficiency, composition, and reporting. | Provides the broader efficiency context. |
-| [Training–Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey](../Survey.pdf) | Numerical discrepancies, estimation, update decisions, and learning consequences. | Connects intervention targets to the information and evidence needed to assess their effects. |
+| [How Low Precision Shapes Policy Updates: A Survey of Training–Rollout Mismatch in LLM Reinforcement Learning](../Survey.pdf) | Numerical discrepancies, estimation, update decisions, and learning consequences. | Connects intervention targets to the information and evidence needed to assess their effects. |
 
 ## Three complementary views
 

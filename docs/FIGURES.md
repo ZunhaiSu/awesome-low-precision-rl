@@ -1,6 +1,6 @@
 # Figures and visual conventions
 
-The [survey](../Survey.pdf) presents the two interventions in Figure 1, the comparison across training engines in Figure 2 and task sensitivity in Figure 3. Figures 4–5 map the literature, Figures 6–14 illustrate the mechanisms and Figures 15–16 detail task scores and training time. Figure 17 shows how task weights affect the three-task comparison for KV4-RL. The README reproduces Figures 9, 4, 5, 15 and 17 in reading order. The standalone SVG gallery below retains the earlier report’s numbering.
+The [survey](../Survey.pdf) opens with a token-level example (Figure 1) and a [timeline of selected methods](../Survey.pdf#page=2) (Figure 2). Figures 3–4 examine training configurations and sensitivity to task selection. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms, Figures 15–16 show task scores and training time, and Figure 17 examines task weights. The standalone SVG gallery below retains the earlier report’s numbering.
 
 The figures separate field organization, learning mechanisms, measurement practice, evidence, and system cost. Constructed examples illustrate analytical properties; published observations retain their source conditions.
 
