@@ -1,8 +1,12 @@
 # Figures and visual conventions
 
-The [survey](../Survey.pdf) opens with a token-level example (Figure 1) and a [timeline of selected methods](../Survey.pdf#page=2) (Figure 2). [Figure 3](../Survey.pdf#page=4) tests how the choice of evaluation tasks affects the preferred rule in QaRL and FourSight. [Figure 4](../Survey.pdf#page=7) shows how the mean changes when one task is omitted from each evaluation suite. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms. [Figure 15](../Survey.pdf#page=23) gives the complete set of eleven task comparisons. Figures 16 and 17 examine time to target and task weights. The standalone SVG gallery below retains the earlier report’s numbering.
+The [survey](../Survey.pdf) opens with a token-level example (Figure 1) and a [timeline of selected methods](../Survey.pdf#page=2) (Figure 2). [Figure 3](../Survey.pdf#page=4) tests how the choice of evaluation tasks affects the preferred rule in QaRL and FourSight. [Figure 4](../Survey.pdf#page=7) relates changes in clipping to the direction of the full parameter gradient on fixed FP8 responses. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms. [Figure 15](../Survey.pdf#page=23) gives the complete set of eleven task comparisons. Figure 16 examines time to target. [Figure 17](../Survey.pdf#page=24) shows the effect of omitting a task and [Figure 18](../Survey.pdf#page=29) varies task weights. The standalone SVG gallery below retains the earlier report’s numbering.
 
-In Figure 3, a solid line connects the two gains on the full task suite. Each dashed line omits one task from all four configurations. A zero crossing indicates a change in the preferred rule. The label on the FourSight panel flags a margin smaller than the rounding bound. [Table 14](../Survey.pdf#page=27) lists the controls. Figure 4 asks a separate question about performance relative to BF16.
+In Figure 3, a solid line connects the two gains on the full task suite. Each dashed line omits one task from all four configurations. A zero crossing indicates a change in the preferred rule. The label on the FourSight panel flags a margin smaller than the rounding bound. [Table 14](../Survey.pdf#page=28) lists the controls. Figure 17 asks a separate question about performance relative to BF16.
+
+In [Figure 4](../figures/readme/omega-results.png), the left panel includes 403 nonzero gradient pairs at 1.7B. On the right, each point measures the reduction in held-out prediction error from adding a feature. Positive values favor the extra feature. The dashed line marks the prespecified practical margin of 0.01. The intervals resample questions within tasks, keeping both trajectories and the predictors fixed.
+
+## Earlier SVG gallery
 
 | Figure | Purpose | Interpretation |
 |---|---|---|
