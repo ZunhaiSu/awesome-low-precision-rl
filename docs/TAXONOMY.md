@@ -33,7 +33,7 @@ Reviewed arXiv versions are pinned where the source record identifies one. Forma
 
 The [configuration and comparison records](COMPARISONS.md) additionally distinguish learner arithmetic, rollout W/A/KV scope, direct baselines, checkpoint selection and evaluation randomness. Method classes do not imply experimental validation in every precision regime.
 
-The [survey](../Survey.pdf) develops the four classes in §3 and tests what diagnostics can predict in §4. [Table 14](../Survey.pdf#page=28) documents the twelve selected comparisons. [Table 17](../Survey.pdf#page=31) explains why the other 23 studies supply no row.
+The [survey](../Survey.pdf) develops the four classes in §3 and tests what diagnostics can predict in §4. [Table 15](../Survey.pdf#page=29) documents the twelve selected comparisons. [Table 18](../Survey.pdf#page=32) explains why the other 23 studies supply no row.
 
 ## Control decisions inside B2
 
@@ -51,4 +51,4 @@ These are descriptions within B2, not five additional primary classes. QAT and P
 
 ## Measurement is a separate view
 
-A study can report a smaller probability gap without measuring the direction of the resulting gradient. [Table 11](../Survey.pdf#page=25) indexes the measures reported in the 32 studies. [Appendix H](../Survey.pdf#page=32) tests whether weighted overlap helps predict gradient rotation. The [earlier measurement catalog](MEASUREMENTS.md) gives additional examples.
+A study can report a smaller probability gap without measuring the direction of the resulting gradient. [Table 11](../Survey.pdf#page=25) indexes the measures reported in the 32 studies. [Appendix H](../Survey.pdf#page=33) tests whether weighted overlap helps predict gradient rotation. [Appendix I](../Survey.pdf#page=38) asks whether those predictions help choose between clipping rules. The [earlier measurement catalog](MEASUREMENTS.md) gives additional examples.

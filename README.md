@@ -19,15 +19,16 @@
   <a href="https://raw.githubusercontent.com/ZunhaiSu/awesome-low-precision-rl/main/Survey.pdf">Download PDF</a> &nbsp;·&nbsp;
   <a href="https://www.preprints.org/manuscript/202610.2922">Earlier preprint</a> &nbsp;·&nbsp;
   <a href="#paired-fp8-replay">FP8 replay</a> &nbsp;·&nbsp;
+  <a href="#paired-policy-updates">One-step test</a> &nbsp;·&nbsp;
   <a href="#paper-catalog">Paper catalog</a> &nbsp;·&nbsp;
   <a href="papers/README.md">Reading library</a> &nbsp;·&nbsp;
   <a href="#citation">Cite</a>
 </p>
 
-**How does a cheaper rollout change the next policy update?** A sampler generates tokens and a learner scores them again. With low-precision rollouts, their probabilities can disagree even when they share a checkpoint. Clipping can then suppress a useful gradient before the learner takes its first step.
+**How does a cheaper rollout change the next policy update?** A sampler generates tokens and a learner scores them again. With low-precision rollouts, their probabilities can disagree even when they share a checkpoint. Clipping can then suppress a positive-advantage term before the learner takes its first step.
 
 <p align="center">
-  <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="480" alt="The sampler and learner score the same token at a shared checkpoint. The combined ratio reaches the clipping plateau while the policy ratio remains active. Four interventions address the probabilities or the learning rule."></a>
+  <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="480" alt="The sampler and learner score the same token at a shared checkpoint. The combined ratio reaches the clipping plateau while the policy ratio remains active. At collection, median shares suppressed by combined clipping were 2.8% of tokens and 29.9% of the squared logit-gradient norm."></a>
 </p>
 
 **One token, two ways to intervene.** Suppose a token with positive advantage has sampling probability 0.50 and learner probability 0.65. The combined ratio is **1.30**. Clipping it at **1.20** gives this token zero slope in the policy objective. [Figure 9](Survey.pdf#page=17) works through the example.
@@ -50,10 +51,11 @@ The [survey](Survey.pdf) follows a sampled token from generation to the policy u
 | Does the choice of learning rule depend on precision? | §3.3, Figure 3 and Table 3 | [Appendix C, p. 19](Survey.pdf#page=19) · Joint interventions and controls |
 | Can equal clipping rates conceal different updates? | §4, Table 4 | Appendix D, pp. 20–22 · Bounds, counterexamples and shared parameters |
 | Does a reported gain survive a different task mix? | §5, Table 5 | [Appendix E, pp. 22–24](Survey.pdf#page=22) · Task scores, weighting and time to target |
-| Which quantities do different studies actually measure? | §4 and [Table 6](Survey.pdf#page=12) | [Appendix F, pp. 25–27](Survey.pdf#page=25) · Evidence across 32 studies, precision settings and diagnostics |
-| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 28–31](Survey.pdf#page=28) · Matched comparisons across nine studies, task weights and system costs |
-| Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 32–36](Survey.pdf#page=32) · FP8 replay, held-out errors, virtual updates and batch rankings |
-| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix I, p. 37](Survey.pdf#page=37) · Tests of selective correction, communication budgets and sustained learning |
+| Which quantities do different studies actually measure? | §4 and [Table 6](Survey.pdf#page=12) | [Appendix F, pp. 25–28](Survey.pdf#page=25) · Evidence across 32 studies, precision settings and diagnostics |
+| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 29–32](Survey.pdf#page=29) · Matched comparisons across nine studies, task weights and system costs |
+| Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 33–37](Survey.pdf#page=33) · FP8 replay, held-out errors, virtual updates and batch rankings |
+| Does switching help on new problems? | [§5.1, p. 7](Survey.pdf#page=7) | [Appendix I, pp. 38–39](Survey.pdf#page=38) · Paired fifth updates and accuracy on new GSM8K questions |
+| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix J, p. 40](Survey.pdf#page=40) · Tests of selective correction, communication budgets and sustained learning |
 
 ## Taxonomy
 
@@ -72,7 +74,7 @@ We classify **individual operations**. An intervention can target the numerical 
 | **B1 · Estimation** | Check how weighting or centering changes the gradient estimate at a fixed prefix. | [AIS](https://arxiv.org/abs/2605.13907v1), [Score Centering](https://arxiv.org/abs/2609.20807v1), [Sampler Replay](https://arxiv.org/abs/2611.41862v1) |
 | **B2 · Update control** | Identify which constraints, gates or acceptance tests limit a step. | [TRIAGE](https://arxiv.org/abs/2610.07043v2), [QaRL](https://aclanthology.org/2026.findings-acl.841/), [MIPU](https://arxiv.org/abs/2606.29526v1) |
 
-[All 32 studies by operation](figures/readme/taxonomy.png) · [Search coverage](Survey.pdf#page=25) · [Why 23 studies contribute no matched comparison](Survey.pdf#page=31)
+[All 32 studies by operation](figures/readme/taxonomy.png) · [Search coverage](docs/SEARCH.md) · [Why 23 studies contribute no matched comparison](Survey.pdf#page=32)
 
 ## Development timeline
 
@@ -80,7 +82,7 @@ We classify **individual operations**. An intervention can target the numerical 
   <a href="figures/readme/timeline.png"><img src="figures/readme/timeline.png" width="900" alt="Selected methods by first public release, with representative interventions and up to three institutional marks per study."></a>
 </p>
 
-Dates follow first public release. In [Figure 19](Survey.pdf#page=31), each method links to its reference. Each label from A1 to B2 identifies one intervention, with up to three affiliations per study. The [full map](Survey.pdf#page=12) includes all classified interventions. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
+Dates follow first public release. In [Figure 19](Survey.pdf#page=32), each method links to its reference. Each label from A1 to B2 identifies one intervention, with up to three affiliations per study. The [full map](Survey.pdf#page=12) includes all classified interventions. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
 
 ## Measuring mismatch
 
@@ -92,6 +94,8 @@ Dates follow first public release. In [Figure 19](Survey.pdf#page=31), each meth
 | Generation speeds up. | Measure held-out quality at equal budget and the time to reach and sustain a target score. | Eq. 10 and Fig. 16 |
 
 ## Research findings
+
+**How much does a token count miss?** In [Behavioral Consistency in Machine Learning, Table 3](https://arxiv.org/pdf/2606.07581v2#page=16), 10.65% of FP8 sampling mass falls outside a ratio band of 1 ± 0.2 under FP32 scoring. Whether a token loses its gradient also depends on the sign of its advantage. How much that loss matters depends on the gradient it would have contributed.
 
 **When does a small KL divergence help?** At the first step the learner still matches its frozen copy. Consider draws at a fixed prefix with common support, a clipping width of 0.20 and a sampler-to-learner KL divergence of 0.0001 nats. Excluding ties, at most **0.57%** of draws switch between an active and a flat term when we move the sampling correction outside the clip (Eq. 6). Together, those draws carry at most **0.68%** of the expected importance weight before conditioning on the advantage sign (Appendix D). Neither bound determines the direction of a shared parameter update.
 
@@ -109,6 +113,8 @@ Of 32 studies, nine contribute comparisons of two rules in two numerical setting
 
 We replayed **the same FP8 responses** with fixed advantages and uncapped correction weights. Only the ratio tested for clipping changed. In Qwen3-1.7B the two rules disagreed on 2.81% of tokens with nonzero advantage at collection and 2.82% after four updates. Over the same period, median cosine distance between full parameter gradients rose from **0.237 to 0.294**.
 
+At collection, combined clipping suppressed a median **2.8% of tokens** but removed a median **29.9% of the squared logit-gradient norm**. The norm share exceeded the token share in 393 of 403 groups. These [post hoc summaries](Survey.pdf#page=33) give each eligible group one vote across all folds. The pooled rates above give each token one vote. The prediction errors below use held-out questions.
+
 <p align="center">
   <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error, while adding full overlap to an already weighted baseline has little effect."></a>
 </p>
@@ -122,9 +128,9 @@ We replayed **the same FP8 responses** with fixed advantages and uncapped correc
 
 The baseline includes probability gaps, KL, ESS, sign-specific clipping and switch rates, and unweighted overlap. At 1.7B, Ω reduced error by **0.0545** (paired 95% interval 0.0237 to 0.0850). Once the baseline included coefficient and sampled-token weights, the gain was **−0.0004** (−0.0021 to 0.0013). The proxy avoids an extra vocabulary sum for the overlap itself. Both baselines still use full KL. Directly using 1 − Ω or the analogous proxy gave even lower error at 1.7B, about 0.1433 each.
 
-We used 256 integer-answer questions each from GSM8K and MATH-500 at both model sizes. For both seeds we froze the FP8 sampler and the anchor, then took four BF16 learner steps with separate clipping on disjoint training questions. Only questions with a pair of nonzero gradients contribute to the error. Intervals condition on the two observed trajectories and fitted predictors. The experiment measures gradient rotation. Comparing rewards requires fresh rollouts at matched cost.
+We used 256 integer-answer questions each from GSM8K and MATH-500 at both model sizes. For both seeds we froze the FP8 sampler and the anchor, then took four BF16 learner steps with separate clipping on disjoint training questions. Only questions with a pair of nonzero gradients contribute to the error. Intervals condition on the two observed trajectories and fitted predictors. These errors measure prediction of gradient rotation. The [paired policy updates](#paired-policy-updates) test accuracy on fresh answers.
 
-[Figure 4](Survey.pdf#page=7) · [Sampling and eligibility](Survey.pdf#page=32) · [Prediction errors and intervals](Survey.pdf#page=33) · [Mask and optimizer controls](Survey.pdf#page=34) · [Sensitivity checks](Survey.pdf#page=35)
+[Figure 4](Survey.pdf#page=7) · [Sampling and eligibility](Survey.pdf#page=33) · [Prediction errors and intervals](Survey.pdf#page=34) · [Mask and optimizer controls](Survey.pdf#page=35) · [Sensitivity checks](Survey.pdf#page=36)
 
 **Which batches produce the largest disagreement between updates?** We simulated a fifth AdamW step under each clipping rule from the same optimizer state. For each task and seed, we ranked eight batches of 32 questions by the cosine distance between the two BF16 weight increments. We then compared that order with the rankings from three diagnostics.
 
@@ -132,7 +138,21 @@ We used 256 integer-answer questions each from GSM8K and MATH-500 at both model 
   <a href="figures/readme/batch-ranks.png"><img src="figures/readme/batch-ranks.png" width="900" alt="At 1.7B the switch rate has a higher correlation than either weighted distance on MATH-500 for seed 7301. The order reverses in the other three strata."></a>
 </p>
 
-At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω, **0.381** for its sampled-token proxy and **0.161** for the switch rate. On MATH-500 with seed 7301 the switch rate led, **0.643** versus **0.024** for 1 − Ω. This [exploratory analysis](Survey.pdf#page=36) reuses development and test questions. Neither virtual step was applied. The rankings describe the size of the disagreement and leave open which rule improves reward.
+At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω, **0.381** for its sampled-token proxy and **0.161** for the switch rate. On MATH-500 with seed 7301 the switch rate led, **0.643** versus **0.024** for 1 − Ω. This [exploratory analysis](Survey.pdf#page=37) reuses development and test questions. Neither virtual step was applied. The next test applies the updates on a disjoint set of training questions.
+
+### Paired policy updates
+
+**Would switching rules on the largest predicted rotations improve accuracy?** We ran four updates on each of twelve independent Qwen3-1.7B training streams. Each state supplied ten alternatives for step five. On every batch we applied both clipping rules from the same AdamW state, then drew two BF16 answers per policy on each of 512 new GSM8K questions.
+
+<p align="center">
+  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="Across twelve states, one minus the weighted overlap tracks parameter-gradient rotation more closely than signed accuracy gain. The four intervals for switching gains all include zero."></a>
+</p>
+
+Within each state we ranked ten batches by 1 − Ω. The mean Spearman correlation was **0.86** with gradient distance and **−0.02** with observed accuracy gain from switching to separate clipping. These correlations describe the rankings.
+
+For the decision test, we used separate clipping on one batch in ten and combined clipping on the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
+
+[Protocol and figure](Survey.pdf#page=38) · [Gain per decision, alternative selectors and sensitivity](Survey.pdf#page=39)
 
 ### Choosing a learning rule
 
@@ -150,9 +170,11 @@ At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω,
   <sub>Solid lines use all tasks. Each dashed line omits one task from both rules and both numerical settings. A crossing of zero indicates a reversal in rank.</sub>
 </p>
 
+**How much accuracy does switching recover?** In [QaRL, Table 3](https://aclanthology.org/2026.findings-acl.841.pdf#page=12), GRPO falls from 57.2 to 49.2 at four bits. TBPO reaches 52.1, recovering **2.9 of 8.0 points**. The best four-bit result still trails the best BF16 score by 5.1 points. [Table 3 of the survey](Survey.pdf#page=5) separates the change in rank from the change in the best score.
+
 **How robust is the reversal?** In QaRL, TBPO trails GRPO in BF16 and leads in W4A16 under every omission. The two objectives differ in weighting, masking and clipping. In FourSight on FSDP, the **+0.04** point lead with protected channels lies inside the **±0.10** point rounding interval. Excluding OCW puts filtering behind in both settings.
 
-[Table 14](Survey.pdf#page=28) documents the intervention, controls and scope of twelve selected comparisons from nine studies. Three show reversals in the printed scores. Two exceed the uncertainty from rounding the reported scores. QaRL changes weight precision. Draw Once changes whether exports reuse the same rounding draws. The examples share some training runs, so these counts cannot estimate how often a change in precision favors a different rule.
+[Table 15](Survey.pdf#page=29) documents the intervention, controls and scope of twelve selected comparisons from nine studies. Three show reversals in the printed scores. Two exceed the uncertainty from rounding the reported scores. QaRL changes weight precision. Draw Once changes whether exports reuse the same rounding draws. The examples share some training runs, so these counts cannot estimate how often a change in precision favors a different rule.
 
 **How much does compensation change the gain from filtering?** In [FourSight, Tables 1 and 3](https://arxiv.org/abs/2611.04887v1), subtract the gain from filtering alone from the gain with precision compensation, keeping FP4 inference fixed.
 
@@ -169,7 +191,7 @@ All entries are percentage points calculated from published scores. For FSDP, re
 
 **The objective changes the payoff from rounding.** [Draw Once, Table 11](https://arxiv.org/html/2611.39082v1#A7.SS2) compares coupled rounding with fresh draws on Qwen3-0.6B at a lag of one export. In a single-seed comparison, the gain in held-out accuracy averaged over training was **27.3 percentage points** with a clipped surrogate and **3.5 points** with importance weights capped at two. Under coupled rounding, clipping leads capped weighting by 0.4 points on average over training and 0.7 points at the final checkpoint.
 
-**Would a better diagnostic improve learning?** Suppose only one batch in ten can receive a costly correction. Compare the batches selected by the diagnostic with a random tenth and with a simple log-gap rule. Estimate the benefit of switching from paired updates and fresh responses on held-out prompts. Include prediction costs in the budget. [Section 6](Survey.pdf#page=8) explains why even a perfect prediction of gradient rotation can fail this test.
+**What would a learner need to decide online?** Exchanging the two rules preserves the gradient angle but reverses the sign of the gain. A learner would need to predict that sign before seeing later batches. [Section 6](Survey.pdf#page=8) outlines a test against fixed rules and random switching at matched cost.
 
 **Closer scores can cost more.** In [EpiLoRA, Tables 34–35](https://arxiv.org/abs/2611.03899v1), the mean absolute log-probability gap over steps 181–200 fell from 0.0220 to 0.0075, while the cost of 200 steps rose from 3.10 to 4.20 H100 GPU-hours. The two systems differed in activation precision and sampling correction, so this comparison cannot isolate either effect.
 
@@ -182,7 +204,7 @@ All entries are percentage points calculated from published scores. For FSDP, re
 
 **The baseline and scoring rule matter.** In [KV4-RL, Tables 1 and A5](https://arxiv.org/html/2610.14448v1), selective protection at 8B improves on uniform four-bit caching across all six tasks. Against BF16, omitting AIME25 leaves a **+0.22** point mean difference for avg@k (fraction of correct answers) and **−0.48** for pass@k (at least one correct answer). These comparisons measure sensitivity to the evaluation choices at fixed checkpoints. They cannot establish training variance or rank methods across studies.
 
-**The same scores can favor different policies.** At the same 8B checkpoint, KV4-RL gains **0.37 percentage points** over BF16 when the three monitored tasks receive equal weight. Giving every problem equal weight puts KV4-RL **0.36 points behind** because MATH-500 accounts for 500 of 560 problems. This reversal applies to the three monitored tasks. Both averages are positive on the full six-task suite at the reported precision. [Figure 18 and Table 15](Survey.pdf#page=29) give the two comparisons.
+**The same scores can favor different policies.** At the same 8B checkpoint, KV4-RL gains **0.37 percentage points** over BF16 when the three monitored tasks receive equal weight. Giving every problem equal weight puts KV4-RL **0.36 points behind** because MATH-500 accounts for 500 of 560 problems. This reversal applies to the three monitored tasks. Both averages are positive on the full six-task suite at the reported precision. [Figure 18 and Table 16](Survey.pdf#page=30) give the two comparisons.
 
 <p align="center">
   <a href="figures/readme/task-weights.png"><img src="figures/readme/task-weights.png" width="850" alt="Equal task weights give a gain of 0.37 points. Equal problem weights emphasize MATH-500 and give a loss of 0.36 points."></a>
@@ -214,7 +236,7 @@ The first two groups correspond to **Tables 7 and 8 in Appendix A**. Each title 
 
 [Low-precision studies](#low-precision-studies) · [General remedies](#general-remedies) · [Controlled comparisons](#controlled-comparisons) · [System evidence](#system-evidence)
 
-The [six supplementary searches](Survey.pdf#page=19) recovered 29 of the 32 studies. An abstract search for mismatch phrases missed both reversals that survive rounding. A title search combining low precision and RL found both. The search field and vocabulary changed together, and incomplete screening records prevent a recall estimate.
+The [six supplementary searches](Survey.pdf#page=19) recovered 29 of the 32 studies. An abstract search for mismatch phrases missed both reversals that survive rounding. A title search combining low precision and RL found both. The search field and vocabulary changed together, and incomplete screening records prevent a recall estimate. The [retrospective vocabulary check](docs/SEARCH.md) covers all [557 distinct records](data/search-coverage.csv).
 
 ### Low-precision studies
 
