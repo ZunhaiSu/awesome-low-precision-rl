@@ -8,6 +8,8 @@
 | [Is a switch useful?](../Survey.pdf#page=38) | One real update from a common optimizer state, with each of ten candidate batches | Signed accuracy gain on new questions per decision |
 | [When should we regenerate a batch?](../Survey.pdf#page=40) | Timing of one redraw per ten updates, with each policy generating its own training responses | Mean accuracy per answer after 40 updates |
 
+The diagnostic 1 − Ω is a cosine distance in stacked logit space. Its first test asks how well it predicts a different distance, measured between full parameter gradients before AdamW. Its second test asks whether using that signal to pick one of ten batches improves accuracy.
+
 The full overlap uses the vocabulary distribution. The online gate uses the sampled-token approximation. The online and one-step evaluations use disjoint sets of 512 GSM8K questions.
 
 ## Why a large change can have a small signed gain

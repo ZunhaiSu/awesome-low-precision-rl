@@ -27,7 +27,7 @@
   <a href="#citation">Cite</a>
 </p>
 
-**How does a cheaper rollout change the next policy update?** A sampler generates tokens and a learner scores them again. With low-precision rollouts, their probabilities can disagree even when they share a checkpoint. Clipping can then suppress a positive-advantage term before the learner takes its first step.
+**Can a token lose its gradient before the first update?** A sampler generates a successful response. The learner scores the same tokens in parallel. Even when the two share weights, a numerical difference can put a token on the flat part of the clipping curve. In our [FP8 replay](#paired-fp8-replay), combined clipping suppressed a median **2.8% of tokens** and **29.9% of the squared logit-gradient norm** across 403 eligible groups.
 
 <p align="center">
   <a href="figures/readme/overview.png"><img src="figures/readme/overview.png" width="480" alt="The sampler and learner score the same token at a shared checkpoint. The combined ratio reaches the clipping plateau while the policy ratio remains active. At collection, median shares suppressed by combined clipping were 2.8% of tokens and 29.9% of the squared logit-gradient norm."></a>
@@ -44,7 +44,11 @@
 
 ## Start here
 
-The [survey](Survey.pdf) follows a sampled token from generation to the policy update. Its central question is whether a change in precision calls for a different learning rule. The eight-page main text connects the choice of rule to gradient direction, policy quality and training cost. We compare learning rules within published studies, then isolate one difference between them in a [paired replay of FP8 responses](#paired-fp8-replay).
+The [survey](Survey.pdf) asks when lower precision calls for a different learning rule. Each question below calls for a different comparison.
+
+- **Which rule works best?** Among [twelve matched comparisons](Survey.pdf#page=29), two ranking reversals survive score rounding. Only one involves changing bit width.
+- **Which batches are sensitive to clipping?** Across twelve Qwen3-1.7B states, the [logit-gradient distance](Survey.pdf#page=7) has a mean rank correlation of **0.86** with parameter-gradient rotation and **−0.02** with signed one-step accuracy gain.
+- **When should we spend more on sampling?** [Paired BF16 redraws](Survey.pdf#page=40) reduced gradient disagreement locally. Using a proxy to time those redraws gave no clear accuracy gain over uniform timing after 40 updates.
 
 | Question | Main text | Supporting material |
 |---|---|---|
@@ -118,7 +122,7 @@ We replayed **the same FP8 responses** with fixed advantages and uncapped correc
 At collection, combined clipping suppressed a median **2.8% of tokens** but removed a median **29.9% of the squared logit-gradient norm**. The norm share exceeded the token share in 393 of 403 groups. These [post hoc summaries](Survey.pdf#page=33) give each eligible group one vote across all folds. The pooled rates above give each token one vote. The prediction errors below use held-out questions.
 
 <p align="center">
-  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. For ten updates per state, mean rank correlation with the full score is 0.86 for gradient rotation and −0.02 for accuracy gain."></a>
+  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. For ten alternative updates per state, mean rank correlation with the full score is 0.86 for gradient rotation and −0.02 for accuracy gain."></a>
 </p>
 
 **Which tokens matter?** Weighting active tokens by their squared logit-gradient norms gives an overlap Ω equal to the cosine between stacked logit gradients. Shared parameters can rotate these vectors during backpropagation, so we tested whether Ω helps predict the resulting distance. Each row reports held-out mean absolute error after four updates. Lower is better.

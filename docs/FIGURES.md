@@ -9,10 +9,10 @@ Follow a figure title to open the image, or a page number to read its caption an
 
 | Figure | Page | What to look for |
 |:--|:--:|:--|
-| [1. One token, two clipping rules](../figures/readme/overview.png) | [1](../Survey.pdf#page=1) | Highlighted probabilities feed into the same surrogate. The lower panel compares the fractions of tokens and squared logit-gradient norm removed at collection. |
+| [1. One token, two clipping rules](../figures/readme/overview.png) | [1](../Survey.pdf#page=1) | The same token reaches the plateau only under combined clipping. The lower bars span the middle half of 403 groups, with markers at the medians. |
 | [2. Four types of intervention](../figures/readme/interventions.png) | [2](../Survey.pdf#page=2) | Read across a row to see which operations a study combines. Diamonds identify studies with matched comparisons in Table 15. |
 | [3. When the preferred rule changes](../figures/readme/decision.png) | [4](../Survey.pdf#page=4) | Only QaRL crosses zero after every single-task omission. The protected FourSight margin lies within rounding error. |
-| [4. From gradient rotation to accuracy](../figures/readme/omega-results.png) | [7](../Survey.pdf#page=7) | The first two panels use replayed gradients. The last ranks ten real updates per state. Gradient rotation and signed accuracy gain lead to different rankings. |
+| [4. From gradient rotation to accuracy](../figures/readme/omega-results.png) | [7](../Survey.pdf#page=7) | Panel c orders the twelve states by correlation with signed accuracy gain. Diamonds for gradient rotation cluster near the right edge, while the gain correlations lie on both sides of zero. |
 
 ## Mechanisms and measurements
 
@@ -49,8 +49,8 @@ Follow a figure title to open the image, or a page number to read its caption an
 | Figure | Page | What to look for |
 |:--|:--:|:--|
 | [20. Ranking virtual updates](../figures/readme/batch-ranks.png) | [37](../Survey.pdf#page=37) | Each row compares eight batches from one task and seed. The target is disagreement between two hypothetical BF16 weight increments. |
-| [21. Accuracy gain from switching](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The left panel shows 12 state-level gains for the full score. The right compares four selection rules against uniform choice, with crossed 95% intervals. |
-| [22. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [40](../Survey.pdf#page=40) | Panel a compares gradients within each batch. Panel b compares the accuracy of policies that train on different answers. |
+| [21. Accuracy gain from switching](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The dashed line marks the mean over twelve states. Four gains are positive and eight are negative. The right compares four selection rules against uniform choice, with crossed 95% intervals. |
+| [22. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [40](../Survey.pdf#page=40) | Compare the two fresh draws in panel a to isolate precision at the same state. Panel b compares four paired seeds per policy after 40 updates. |
 
 ### Reading the three experimental comparisons
 
