@@ -6,7 +6,7 @@
 
 <p align="center">
   Zunhai Su<sup>1,†,*</sup> · Wei Wu<sup>2,†</sup> · Yifan Zhang<sup>2,†</sup> · Chao Zhang<sup>2</sup> · Yuxuan Sun<sup>2</sup><br>
-  He Xiao<sup>1</sup> · Junlin Li<sup>1</sup> · Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup><br>
+  He Xiao<sup>1</sup> · Junlin Li<sup>1</sup> · Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup> · Jiajun Zhou<sup>1</sup><br>
   Xin Wang<sup>3</sup> · Zhongwei Wan<sup>3</sup> · Zhen Li<sup>4</sup> · Yiming Zhang<sup>4</sup> · Jianchao Tan<sup>2</sup><br>
   Kefeng Zhang<sup>2</sup> · Yuchen Xie<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Hongxia Yang<sup>4</sup> · Ngai Wong<sup>1,*</sup><br>
   <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan Longcat Team<br>
@@ -45,24 +45,24 @@ The [survey](Survey.pdf) follows a sampled token from generation to the policy u
 
 | Question | Main text | Supporting material |
 |---|---|---|
-| Which interventions have been tested? | [Timeline, p. 2](Survey.pdf#page=2) · §3, Tables 1–2 | [Appendix A, pp. 11–13](Survey.pdf#page=11) · Taxonomy, study selection and source tables |
+| Which interventions have been tested? | [Intervention map, p. 2](Survey.pdf#page=2) · §3, Tables 1–2 | [Appendix A, pp. 11–13](Survey.pdf#page=11) · Taxonomy, study selection and source tables |
 | Why can a token lose its gradient? | §§1–2, Figure 1 | Appendix B, pp. 13–19 · Worked examples of rounding, clipping and reweighting |
 | Does the choice of learning rule depend on precision? | §3.3, Figure 3 and Table 3 | [Appendix C, p. 19](Survey.pdf#page=19) · Joint interventions and controls |
 | Can equal clipping rates conceal different updates? | §4, Table 4 | Appendix D, pp. 20–22 · Bounds, counterexamples and shared parameters |
 | Does a reported gain survive a different task mix? | §5, Table 5 | [Appendix E, pp. 22–24](Survey.pdf#page=22) · Task scores, weighting and time to target |
 | Which quantities do different studies actually measure? | §4 and [Table 6](Survey.pdf#page=12) | [Appendix F, pp. 25–27](Survey.pdf#page=25) · Evidence across 32 studies, precision settings and diagnostics |
-| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 28–30](Survey.pdf#page=28) · Matched comparisons across nine studies, task weights and system costs |
-| Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 31–34](Survey.pdf#page=31) · FP8 replay, held-out errors and controls |
-| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix I, p. 35](Survey.pdf#page=35) · Tests of selective correction, communication budgets and sustained learning |
+| Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 28–31](Survey.pdf#page=28) · Matched comparisons across nine studies, task weights and system costs |
+| Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 32–36](Survey.pdf#page=32) · FP8 replay, held-out errors, virtual updates and batch rankings |
+| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix I, p. 37](Survey.pdf#page=37) · Tests of selective correction, communication budgets and sustained learning |
 
 ## Taxonomy
 
 We classify **individual operations**. An intervention can target the numerical computation, the learning rule, or both. A fixed component receives no separate label. [TRIAGE](https://arxiv.org/abs/2610.07043v2) varies truncated importance sampling (B1) separately from its gate and repair rule (B2). [TRACE](https://arxiv.org/abs/2610.07767v2) compares rounding alignment (A1) against a baseline that bundles two corrections, which leaves their individual effects unresolved.
 
-**Which studies test the combination?** Five of the eight studies spanning both families compare two learning rules in two numerical settings. Four more make that comparison while proposing only learning rules. The [study map](Survey.pdf#page=12) links each classification to its source.
+**Which studies test the combination?** Five of the eight studies spanning both families compare two learning rules in two numerical settings. Four more make that comparison while proposing only learning rules. Diamonds mark the five studies in the middle column that supply matched scores. Each dot marks an operation that the authors propose or vary.
 
 <p align="center">
-  <a href="figures/readme/taxonomy.png"><img src="figures/readme/taxonomy.png" width="900" alt="Four questions about alignment, numerical fidelity, gradient estimation and update control, with the corresponding studies."></a>
+  <a href="figures/readme/interventions.png"><img src="figures/readme/interventions.png" width="920" alt="The two numerical and two learning interventions flank a matrix of eight studies spanning both families. Five supply a matched comparison."></a>
 </p>
 
 | Intervention | What to compare | Examples |
@@ -72,13 +72,15 @@ We classify **individual operations**. An intervention can target the numerical 
 | **B1 · Estimation** | Check how weighting or centering changes the gradient estimate at a fixed prefix. | [AIS](https://arxiv.org/abs/2605.13907v1), [Score Centering](https://arxiv.org/abs/2609.20807v1), [Sampler Replay](https://arxiv.org/abs/2611.41862v1) |
 | **B2 · Update control** | Identify which constraints, gates or acceptance tests limit a step. | [TRIAGE](https://arxiv.org/abs/2610.07043v2), [QaRL](https://aclanthology.org/2026.findings-acl.841/), [MIPU](https://arxiv.org/abs/2606.29526v1) |
 
+[All 32 studies by operation](figures/readme/taxonomy.png) · [Search coverage](Survey.pdf#page=25) · [Why 23 studies contribute no matched comparison](Survey.pdf#page=31)
+
 ## Development timeline
 
 <p align="center">
   <a href="figures/readme/timeline.png"><img src="figures/readme/timeline.png" width="900" alt="Selected methods by first public release, with representative interventions and up to three institutional marks per study."></a>
 </p>
 
-Dates follow first public release. In [Figure 2](Survey.pdf#page=2), each method links to its reference. Each label from A1 to B2 identifies one intervention, with up to three affiliations per study. The [full map](Survey.pdf#page=12) includes all classified interventions. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
+Dates follow first public release. In [Figure 19](Survey.pdf#page=31), each method links to its reference. Each label from A1 to B2 identifies one intervention, with up to three affiliations per study. The [full map](Survey.pdf#page=12) includes all classified interventions. See the [sources for the institution marks](docs/FIGURES.md#timeline-affiliations-and-organization-marks).
 
 ## Measuring mismatch
 
@@ -122,7 +124,15 @@ The baseline includes probability gaps, KL, ESS, sign-specific clipping and swit
 
 We used 256 integer-answer questions each from GSM8K and MATH-500 at both model sizes. For both seeds we froze the FP8 sampler and the anchor, then took four BF16 learner steps with separate clipping on disjoint training questions. Only questions with a pair of nonzero gradients contribute to the error. Intervals condition on the two observed trajectories and fitted predictors. The experiment measures gradient rotation. Comparing rewards requires fresh rollouts at matched cost.
 
-[Figure 4](Survey.pdf#page=7) · [Sampling and eligibility](Survey.pdf#page=31) · [Prediction errors and intervals](Survey.pdf#page=32) · [Mask and optimizer controls](Survey.pdf#page=33) · [Sensitivity checks](Survey.pdf#page=34)
+[Figure 4](Survey.pdf#page=7) · [Sampling and eligibility](Survey.pdf#page=32) · [Prediction errors and intervals](Survey.pdf#page=33) · [Mask and optimizer controls](Survey.pdf#page=34) · [Sensitivity checks](Survey.pdf#page=35)
+
+**Which batches produce the largest disagreement between updates?** We simulated a fifth AdamW step under each clipping rule from the same optimizer state. For each task and seed, we ranked eight batches of 32 questions by the cosine distance between the two BF16 weight increments. We then compared that order with the rankings from three diagnostics.
+
+<p align="center">
+  <a href="figures/readme/batch-ranks.png"><img src="figures/readme/batch-ranks.png" width="900" alt="At 1.7B the switch rate has a higher correlation than either weighted distance on MATH-500 for seed 7301. The order reverses in the other three strata."></a>
+</p>
+
+At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω, **0.381** for its sampled-token proxy and **0.161** for the switch rate. On MATH-500 with seed 7301 the switch rate led, **0.643** versus **0.024** for 1 − Ω. This [exploratory analysis](Survey.pdf#page=36) reuses development and test questions. Neither virtual step was applied. The rankings describe the size of the disagreement and leave open which rule improves reward.
 
 ### Choosing a learning rule
 
@@ -167,7 +177,7 @@ All entries are percentage points calculated from published scores. For FSDP, re
 
 <p align="center">
   <a href="figures/readme/task-sensitivity.png"><img src="figures/readme/task-sensitivity.png" width="900" alt="Dropping AIME24 or HMMT25 reverses the TRACE mean gain over BF16. The KV4-RL mean stays positive after any single omission."></a><br>
-  <sub>Centers show the mean gain over each study’s own BF16 baseline. Each outer value omits the named task. Diamonds mark sign reversals. All values are percentage points.</sub>
+  <sub>Centers show the mean gain over each study’s own BF16 baseline. Each outer value omits the named task. Diamonds mark sign reversals. The lower panel shows the smallest shift in task weights that erases each lead, 7.1% for TRACE and 23.3% for KV4-RL.</sub>
 </p>
 
 **The baseline and scoring rule matter.** In [KV4-RL, Tables 1 and A5](https://arxiv.org/html/2610.14448v1), selective protection at 8B improves on uniform four-bit caching across all six tasks. Against BF16, omitting AIME25 leaves a **+0.22** point mean difference for avg@k (fraction of correct answers) and **−0.48** for pass@k (at least one correct answer). These comparisons measure sensitivity to the evaluation choices at fixed checkpoints. They cannot establish training variance or rank methods across studies.
@@ -203,6 +213,8 @@ TRACE changes the loss and weight cap relative to its TIS + Score Centering base
 The first two groups correspond to **Tables 7 and 8 in Appendix A**. Each title links to the edition used in the survey. The first group covers 19 studies of low-precision RL. The second covers 13 broader remedies tested under quantization. The other two identify specific comparisons and system evidence. The [numbered reading library](papers/README.md) is a separate collection organized for sequential reading.
 
 [Low-precision studies](#low-precision-studies) · [General remedies](#general-remedies) · [Controlled comparisons](#controlled-comparisons) · [System evidence](#system-evidence)
+
+The [six supplementary searches](Survey.pdf#page=19) recovered 29 of the 32 studies. An abstract search for mismatch phrases missed both reversals that survive rounding. A title search combining low precision and RL found both. The search field and vocabulary changed together, and incomplete screening records prevent a recall estimate.
 
 ### Low-precision studies
 
@@ -258,6 +270,8 @@ The first two groups correspond to **Tables 7 and 8 in Appendix A**. Each title 
 | **SAKI-RL** | [SAKI-RL: Kernel-Independent Sampling-Time Alignment for Aggressive Reinforcement Learning Rollouts](https://arxiv.org/abs/2612.28051v1) | INT4 proposals | Tables 4, 6 |
 
 ### System evidence
+
+[BitDecoding-FP4: Native FP4 KV Cache Decoding via Algorithm-System Co-Design](https://arxiv.org/abs/2611.09825v1) compares RL validation curves under different KV cache designs in [Figure 8](https://arxiv.org/pdf/2611.09825v1#page=8). We include it here as context. The curves do not isolate the learner–sampler gap or cross the same two learning rules with both cache settings.
 
 | Work | Paper | Setting | Source location |
 |---|---|---|---|
@@ -352,7 +366,7 @@ Use the citation below or GitHub's **Cite this repository** control, which uses 
 ```bibtex
 @misc{su2026trainingrollout,
   title  = {How Low Precision Shapes Policy Updates: A Survey of Training--Rollout Mismatch in LLM Reinforcement Learning},
-  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiao, He and Li, Junlin and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Wang, Xin and Wan, Zhongwei and Li, Zhen and Zhang, Yiming and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
+  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiao, He and Li, Junlin and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Zhou, Jiajun and Wang, Xin and Wan, Zhongwei and Li, Zhen and Zhang, Yiming and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
   year   = {2026},
   url    = {https://github.com/ZunhaiSu/awesome-low-precision-rl}
 }

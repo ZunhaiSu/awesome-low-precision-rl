@@ -136,6 +136,7 @@ expected_authors = [
     ('Xiong', 'Jing', 'The University of Hong Kong'),
     ('Zhang', 'Hengyuan', 'The University of Hong Kong'),
     ('Tao', 'Chaofan', 'The University of Hong Kong'),
+    ('Zhou', 'Jiajun', 'The University of Hong Kong'),
     ('Wang', 'Xin', 'The Ohio State University'),
     ('Wan', 'Zhongwei', 'The Ohio State University'),
     ('Li', 'Zhen', 'The Hong Kong Polytechnic University'),
