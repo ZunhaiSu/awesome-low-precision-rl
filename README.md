@@ -46,9 +46,9 @@
 
 The [survey](Survey.pdf) asks when lower precision calls for a different learning rule. Each question below calls for a different comparison.
 
-- **Which rule works best?** Among [twelve matched comparisons](Survey.pdf#page=29), two ranking reversals survive score rounding. Only one involves changing bit width.
-- **Which batches are sensitive to clipping?** Across twelve Qwen3-1.7B states, the [logit-gradient distance](Survey.pdf#page=7) has a mean rank correlation of **0.86** with parameter-gradient rotation and **−0.02** with signed one-step accuracy gain.
-- **Which batches warrant a higher-precision redraw?** With the same random draws, switching from FP8 to BF16 [reduced the log-probability gap by 85%](Survey.pdf#page=40). Targeting batches by gradient sensitivity showed no clear accuracy advantage over random selection, either after one update or in a [40-step test with a proxy](Survey.pdf#page=41).
+- **When does the preferred rule change?** Two of nine studies with [matched comparisons](Survey.pdf#page=29) show a reversal that survives rounding. Only one reversal spans bit widths, and that study also changes weighting, masking and clipping.
+- **Which batches are sensitive to clipping?** Across twelve Qwen3-1.7B states, the [gradient overlap diagnostic](Survey.pdf#page=7) ranks gradient rotation at **0.86**, versus **0.12** for switch rate. Its rank correlation with observed accuracy gain is **−0.02**. Those gain rankings also vary considerably [across answer draws](Survey.pdf#page=39).
+- **Which batches warrant a higher-precision redraw?** With the same random draws, switching from FP8 to BF16 [reduced the log-probability gap by 85%](Survey.pdf#page=41). Targeting batches by gradient sensitivity showed no clear accuracy advantage over random selection, either after one update or in a [40-step test with a proxy](Survey.pdf#page=42).
 
 | Question | Main text | Supporting material |
 |---|---|---|
@@ -61,8 +61,9 @@ The [survey](Survey.pdf) asks when lower precision calls for a different learnin
 | Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 29–32](Survey.pdf#page=29) · Matched comparisons across nine studies, task weights and system costs |
 | Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 33–37](Survey.pdf#page=33) · FP8 replay, held-out errors, virtual updates and batch rankings |
 | Does switching help on new problems? | [§5.1, p. 7](Survey.pdf#page=7) | [Appendix I, pp. 38–39](Survey.pdf#page=38) · Paired fifth updates and accuracy on new GSM8K questions |
-| What does higher precision add to a fresh draw? | [§5.1](Survey.pdf#page=7) | [Appendix I.2, p. 40](Survey.pdf#page=40) · Three alternatives at the same training state |
-| When should a batch be redrawn? | [§5.1 and §6](Survey.pdf#page=7) | [Appendix J, p. 41](Survey.pdf#page=41) · Six policies, paired seeds and the timing of BF16 redraws |
+| Can one token change the update? | [§5.1](Survey.pdf#page=7) | [Appendix I.2, p. 40](Survey.pdf#page=40) · One disputed position versus a random one |
+| What does higher precision add to a fresh draw? | [§5.1](Survey.pdf#page=7) | [Appendix I.3, p. 41](Survey.pdf#page=41) · Three alternatives at the same training state |
+| When should a batch be redrawn? | [§5.1 and §6](Survey.pdf#page=7) | [Appendix J, p. 42](Survey.pdf#page=42) · Six policies, paired seeds and the timing of BF16 redraws |
 
 ## Taxonomy
 
@@ -116,14 +117,14 @@ Dates follow first public release. In [Figure 19](Survey.pdf#page=32), each meth
 
 ### Paired FP8 replay
 
-Of 32 studies, nine contribute comparisons of two rules in two numerical settings and three report gradient angles at the [indexed locations](Survey.pdf#page=12). Only DLC appears in both sets. None of the twelve selected comparisons isolates the ratio inside the clip.
+Of 32 studies, nine contribute comparisons of two rules in two numerical settings and three report gradient or residual angles at the [indexed locations](Survey.pdf#page=12). DLC appears in both sets. Its angle compares predicted and measured gradient residuals in a separate experiment. None of the twelve selected comparisons isolates the ratio inside the clip.
 
 We replayed **the same FP8 responses** with fixed advantages and uncapped correction weights. Only the ratio tested for clipping changed. In Qwen3-1.7B the two rules disagreed on 2.81% of tokens with nonzero advantage at collection and 2.82% after four updates. Over the same period, median cosine distance between full parameter gradients rose from **0.237 to 0.294**.
 
 At collection, combined clipping suppressed a median **2.8% of tokens** but removed a median **29.9% of the squared logit-gradient norm**. The norm share exceeded the token share in 393 of 403 groups. These [post hoc summaries](Survey.pdf#page=33) give each eligible group one vote across all folds. The pooled rates above give each token one vote. The prediction errors below use held-out questions.
 
 <p align="center">
-  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. Over ten alternative updates per state the score tracks gradient and BF16 rotation closely. Its mean correlations with total variation, correctness flips and signed accuracy gains are near zero."></a>
+  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="Prediction error falls when the overlap weights reflect token contributions. Under two forward passes, the correlation with next-token distribution differences changes from 0.065 to 0.554."></a>
 </p>
 
 **Which tokens matter?** Weighting active tokens by their squared logit-gradient norms gives an overlap Ω equal to the cosine between stacked logit gradients. Shared parameters can rotate these vectors during backpropagation, so we tested whether Ω helps predict the resulting distance. Each row reports held-out mean absolute error after four updates. Lower is better.
@@ -149,15 +150,15 @@ At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω,
 
 ### Paired policy updates
 
-**Would switching rules on the largest predicted rotations improve accuracy?** We ran four updates on each of twelve independent Qwen3-1.7B training streams. Each state supplied ten alternatives for step five. On every batch we applied both clipping rules from the same AdamW state, then drew two BF16 answers per policy on each of 512 new GSM8K questions.
+**Would switching rules on the largest predicted rotations improve accuracy?** In twelve Qwen3-1.7B streams, the learner took four updates while the FP8 sampler and BF16 anchor stayed at the initial checkpoint. At each state we held both fixed for ten alternative fifth steps. On every batch we applied both clipping rules from the same AdamW state, then drew two BF16 answers per policy on each of 512 new GSM8K questions.
 
 <p align="center">
-  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="On the same 120 candidate batches, distance falls after AdamW. Batch rankings remain strongly associated with the diagnostic for updates but weakly for next-token distributions and observed accuracy."></a>
+  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="AdamW reduces the distance in 120 paired updates. For the same stored endpoints, batch rankings agree more closely across question halves under FP32 scoring than under BF16."></a>
 </p>
 
 **Does AdamW erase the ranking?** We followed the same 120 pairs of fifth updates from gradients to answers. AdamW reduced the cosine distance between the two rules in every pair. The median fell from **0.356** for gradients to **0.118** for FP32 increments and rose to **0.141** for BF16 increments. The diagnostic still ranked the batches well at all three stages, with mean within-state Spearman correlations of **0.859**, **0.875** and **0.876**.
 
-On 1,507 state-specific prefixes, the correlation with total variation between next-token distributions was **0.001**. Across individual states it ranged from −0.612 to +0.661. This [post hoc comparison](docs/EXPERIMENTS.md#after-the-optimizer) uses prefixes from only 32 questions. The virtual-step analysis above uses separate batches.
+**Can the forward pass change what we detect?** We scored the same two sets of stored weights on 5,940 prefixes from 128 questions. In FP32, the mean total variation between the two policies was smaller, yet 1 − Ω ranked these differences more accurately. The mean rank correlation rose from **0.065** in BF16 to **0.554** in FP32. Agreement between rankings on two halves of the questions rose from **0.213** to **0.976**. Only this [exploratory probability measurement](docs/EXPERIMENTS.md#scoring-the-same-weights) used FP32. We kept the original training runs and BF16 answers.
 
 **Which scores locate large gradient rotations?** We ranked the ten alternatives within each state by each diagnostic and compared those ranks with the cosine distance between the two full parameter gradients before AdamW. The following correlations average across the twelve states.
 
@@ -174,11 +175,23 @@ In this [post hoc comparison of eleven diagnostics](Survey.pdf#page=38), the ful
 
 **Does a large rotation favor separate clipping?** For the observed accuracy gain from switching, the mean rank correlation with 1 − Ω was **−0.023**. The sign of that gain reverses when we exchange the rules. The gradient distance stays the same.
 
-For the decision test, we used separate clipping on one batch in ten and combined clipping on the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
+In the offline decision test we assigned separate clipping to one of ten alternative fifth steps and combined clipping to the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
 
 **Could a better estimate of rotation solve the problem?** In a post hoc check, we picked the largest *measured* gradient distance at each state. Among 12,288 paired answers, 291 went from wrong to right and 290 went from right to wrong. Relative to a uniform switch, the gain was +0.006 percentage points per decision [−0.057, +0.068]. This check reuses the original batches.
 
 [Figure 21 and Table 26 · From gradient rotation to model outputs](Survey.pdf#page=38) · [Tables 27–28 · Switching and token concentration](Survey.pdf#page=39)
+
+### One disputed token
+
+How much can one position change the update? In each batch we found positions where only one clipping rule retained the token gradient. We set the coefficient to zero at one such position, keeping the response and its advantage fixed.
+
+<p align="center">
+  <a href="figures/readme/token-interventions.png"><img src="figures/readme/token-interventions.png" width="930" alt="Relative to a random disputed position, suppressing the largest logit-gradient contribution reduces mean gradient and BF16 increment distance. Both accuracy intervals include zero."></a>
+</p>
+
+The largest contributor accounted for a median **27.3%** of the squared difference between stacked logit gradients. A uniform draw accounted for **0.019%**. Targeting the largest contribution brought the two rules closer in **111/120** gradient pairs and **119/120** BF16 updates. The resulting accuracy changes were small and uncertain under both rules.
+
+[Figure 22 and Table 29 · Single-token interventions](Survey.pdf#page=40) · [Controls and intervals](docs/EXPERIMENTS.md#one-disputed-token)
 
 ### Precision and resampling
 
@@ -190,7 +203,7 @@ For the decision test, we used separate clipping on one batch in ten and combine
 
 **What if we already have a batch?** Replacing one FP8 batch in ten changes both the sample and its precision. Compared with uniform choice, picking the highest original 1 − Ω gave **−0.0035 points per decision** (−0.0702 to +0.0647). The precision component was +0.0093 and the contribution of drawing again at FP8 was −0.0128. This exploratory test ranks all ten candidates at once. It needs no online threshold.
 
-[Figure 22 and Table 29 · One-step redraws](Survey.pdf#page=40) · [Paired estimates and controls](docs/EXPERIMENTS.md#one-step-redraws)
+[Figure 23 and Table 30 · One-step redraws](Survey.pdf#page=41) · [Paired estimates and controls](docs/EXPERIMENTS.md#one-step-redraws)
 
 ### Online redraws
 
@@ -206,7 +219,7 @@ For the decision test, we used separate clipping on one batch in ten and combine
 
 The proxy gate reached the mandatory final slot in **9 of 16 blocks**. Its threshold left little room for choice in those blocks. The comparison provides no clear evidence of an advantage at this budget. Whether a better calibrated gate would help remains open.
 
-[Figure 23 and Table 30 · Online results](Survey.pdf#page=41) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
+[Figure 24 and Table 31 · Online results](Survey.pdf#page=42) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
 
 ### Choosing a learning rule
 

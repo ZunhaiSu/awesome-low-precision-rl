@@ -6,8 +6,9 @@
 |:--|:--|:--|
 | [How far does the gradient turn?](../Survey.pdf#page=7) | Which ratio determines clipping, with responses and advantages fixed | Cosine distance between full parameter gradients |
 | [Is a switch useful?](../Survey.pdf#page=38) | One real update from a common optimizer state, with each of ten candidate batches | Signed accuracy gain on new questions per decision |
-| [Does precision help on a fresh draw?](../Survey.pdf#page=40) | Keep the original FP8 batch, redraw at FP8 or redraw at BF16 | Accuracy after one combined-clipping update |
-| [When should we regenerate a batch?](../Survey.pdf#page=41) | Timing of one redraw per ten updates, with each policy generating its own training responses | Mean accuracy per answer after 40 updates |
+| [Can one position drive the difference?](../Survey.pdf#page=40) | Suppress one disputed token by contribution or uniform draw | Gradient distance, visible update and accuracy within each rule |
+| [Does precision help on a fresh draw?](../Survey.pdf#page=41) | Keep the original FP8 batch, redraw at FP8 or redraw at BF16 | Accuracy after one combined-clipping update |
+| [When should we regenerate a batch?](../Survey.pdf#page=42) | Timing of one redraw per ten updates, with each policy generating its own training responses | Mean accuracy per answer after 40 updates |
 
 The diagnostic 1 − Ω is a cosine distance in stacked logit space. Its first test asks how well it predicts a different distance, measured between full parameter gradients before AdamW. Its second test asks whether using that signal to pick one of ten batches improves accuracy.
 
@@ -15,24 +16,33 @@ The full overlap uses the vocabulary distribution. The online gate uses the samp
 
 ## After the optimizer
 
-[Figure 21](../Survey.pdf#page=38) follows the 120 paired fifth updates from the selection test. This retrospective analysis uses the same candidate batches for all stages. The earlier [virtual updates](../Survey.pdf#page=37) use a different replay sample.
+[Figure 21](../Survey.pdf#page=38) follows the 120 paired fifth updates from the selection test. For each of twelve runs, the FP8 sampler and the BF16 anchor both came from the initial checkpoint. After four learner updates they still supplied the responses and anchor scores for ten alternative fifth steps. The ten candidates share the same starting state within a run. We reuse all 120 candidate batches across stages. The earlier [virtual updates](../Survey.pdf#page=37) use a different replay sample.
 
 | Quantity compared between the two clipping rules | Mean within-state Spearman correlation with 1 − Ω |
 |:--|--:|
 | Gradient cosine distance | 0.859 |
 | FP32 AdamW increment cosine distance | 0.875 |
 | BF16 increment cosine distance | 0.876 |
-| Mean total variation on fixed prefixes | 0.001 |
-| Mean Jensen–Shannon divergence on fixed prefixes | 0.116 |
 | Fraction of paired generations with different token sequences | 0.057 |
 | Fraction with different correctness | 0.002 |
 | Signed difference in observed accuracy | −0.023 |
 
 Each distance compares the two branches at one stage. For FP32 and BF16, we subtract the common starting weights in the corresponding precision. Global gradient clipping changed cosine distance by at most 1.3 × 10⁻⁹. AdamW reduced it in 120 of 120 pairs. Its median across pairs fell from 0.356 to 0.118 and rose to 0.141 after BF16 conversion. The mean rank correlation between gradient distance and BF16 increment distance was 0.966. In the separate [virtual updates](../Survey.pdf#page=37) at 1.7B, the correlation of 1 − Ω with BF16 increment distance was 0.375, versus 0.876 here. The virtual comparison ranks eight batches within task and seed. The real updates rank ten candidates within each GSM8K state.
 
-We fixed the first pre-update answer to each of the first 32 held-out questions per state and scored both branches after 0, 8, 24 and 48 tokens where a next token existed. The branches shared 1,507 state-specific prefixes. We averaged full-vocabulary discrepancies over prefixes per candidate. Median total variation was 0.00976. Even the measured BF16 increment distance had a mean rank correlation of only 0.104 with total variation. Replacing cosine distance by the Euclidean norm of the difference between increments gave 0.106. Both checks use the same 120 updates.
+### Scoring the same weights
 
-The same 32 questions recur across states. Small candidate differences, finite precision and limited prefix coverage can all affect rankings. The experiment cannot establish a causal explanation for weak transfer to measured behavior.
+For each state, we took the first pre-update answer to each question and compared the next-token probabilities after 0, 8, 24 and 48 tokens, wherever available. The first 32 questions gave 1,507 prefixes. We expanded this exploratory measurement to 128 questions and 5,940 prefixes after seeing the initial results. The additional 96 reuse the same endpoints.
+
+| Divergence between rules | Mean, all 128 | Rank correlation, first 32 | Additional 96 | All 128 | Agreement between halves |
+|---|---:|---:|---:|---:|---:|
+| Total variation, BF16 | 0.01062 | 0.001 | 0.063 | 0.065 | 0.213 |
+| Total variation, FP32 | 0.00197 | 0.581 | 0.537 | 0.554 | 0.976 |
+| Jensen–Shannon, BF16 | 0.000865 | 0.116 | 0.090 | 0.135 | 0.024 |
+| Jensen–Shannon, FP32 | 0.0000376 | 0.546 | 0.545 | 0.552 | 0.977 |
+
+We average each divergence over prefixes per candidate. The next three columns give mean within-state Spearman correlations with 1 − Ω. The last compares the divergence rankings across two sets of 64 questions. In 11 of 12 states, FP32 increased the correlation with total variation. The paired increase averaged **+0.489** [0.270, 0.755] across states. Agreement between halves increased in all twelve. The exploratory 95% interval resamples states 10,000 times with questions fixed.
+
+We promoted the exact stored BF16 values to FP32 for the second pass, disabled TF32 and normalized both sets of logits in FP64. The forward kernels can differ. The comparison measures sensitivity to the execution path. Both the original training and the generation of test answers remained unchanged.
 
 ## Why a large change can have a small signed gain
 
@@ -50,9 +60,28 @@ The largest-token share divides the largest squared logit-gradient contribution 
 
 Choosing the largest measured parameter-gradient distance instead of estimating it gave a mean within-state rank correlation of +0.013 with signed accuracy gain. The selected updates corrected 291 answers and lost 290 correct answers. Their gain over a uniformly chosen switch was +0.006 percentage points per decision [−0.057, +0.068]. The two draws gave a mean rank correlation of 0.062 for observed gains. Sampling noise may attenuate the relationship with signed gain. This check gives no upper bound on the performance of other selectors. [Tables 27 and 28](../Survey.pdf#page=39) distinguish the primary test from the exploratory comparisons.
 
+## One disputed token
+
+[![Targeted versus uniform suppression at a single position](../figures/readme/token-interventions.png)](../Survey.pdf#page=40)
+
+The two masks disagreed at a median of 309 positions. We kept the response, advantages, masks, length normalization and optimizer state fixed. We set both coefficients to zero at one disputed position chosen either uniformly or by its contribution to the squared difference of the stacked logit gradients (Equation 8). The batch score Ω aggregates tokens. The intervention uses the contribution of one token.
+
+| Targeted minus uniform | Mean difference | Exploratory 95% interval |
+|---|---:|---:|
+| Gradient cosine distance | −0.0925 | [−0.1137, −0.0717] |
+| FP32 increment distance | −0.0249 | [−0.0301, −0.0198] |
+| BF16 increment distance | −0.0163 | [−0.0194, −0.0133] |
+| Total variation on the first 32 questions in BF16 | +0.00012 | [−0.00038, +0.00057] |
+| Combined clipping accuracy (pp) | −0.020 | [−0.251, +0.225] |
+| Separate clipping accuracy (pp) | +0.042 | [−0.326, +0.423] |
+
+The first four rows measure differences between rules. Accuracy compares the two selections within a rule, using two answers per question on 128 held-out GSM8K problems. We resampled the twelve states and, for accuracy, crossed them with resampled questions. The intervals condition on one random draw per batch. These exploratory comparisons have no multiplicity correction.
+
+Only the active rule loses a contribution. Targeted suppression affected combined clipping in 33 batches and separate clipping in 87, versus 24 and 96 for uniform suppression. Across the 79 pairs affecting the same rule, targeting reduced the gradient distance in 74 and the BF16 increment distance in 78. This post hoc check matches the branch and count, while the size of the contribution varies. [Table 29](../Survey.pdf#page=40) compares both selections and three coefficient caps with the original update.
+
 ## One-step redraws
 
-[![One-step accuracy changes and targeting gains](../figures/readme/redraw-contrasts.png)](../Survey.pdf#page=40)
+[![One-step accuracy changes and targeting gains](../figures/readme/redraw-contrasts.png)](../Survey.pdf#page=41)
 
 We evaluated three alternatives at each of the same 120 fifth-step candidates. **A** retained the original FP8 training responses. **B** drew fresh responses at FP8. **F** used BF16 with the same training questions, frozen weights and new Gumbel stream as B. All branches used a BF16 cache. Each used its own tokens, behavior probabilities, learner scores and group advantages to take one combined-clipping update from the same AdamW state.
 
@@ -70,7 +99,7 @@ For F − B, the mean within-state rank correlation of 1 − Ω with accuracy ch
 
 ## Matched redraws
 
-[![Matched gradient distances and online accuracy after forty updates](../figures/readme/precision-and-accuracy.png)](../Survey.pdf#page=41)
+[![Matched gradient distances and online accuracy after forty updates](../figures/readme/precision-and-accuracy.png)](../Survey.pdf#page=42)
 
 At each intervention, we held the learner, frozen sampler and questions fixed. Fresh FP8 and BF16 samples shared a new stream of Gumbel draws. Each supplied its own answers, log probabilities and advantages. We computed the cosine distance D between combined and separate clipping gradients within that batch. Only the BF16 redraw advanced these training paths.
 
@@ -97,7 +126,7 @@ All six policies start from the same Qwen3-1.7B weights. The four redraw arms ap
 
 Training times include the common diagnostic overhead and discarded responses. Checkpoint evaluation is excluded. A matched number of redraws can take different amounts of time.
 
-[![Redraw positions and accuracy gains across paired seeds](../figures/readme/online-redraws.png)](../Survey.pdf#page=41)
+[![Redraw positions and accuracy gains across paired seeds](../figures/readme/online-redraws.png)](../Survey.pdf#page=42)
 
 **Trigger calibration.** With *r* positions remaining, the gate compares its score with the 1 − 1/*r* quantile of 40 pilot batches. Every block that reaches slot ten must use its remaining redraw. Replaying the full-vocabulary score with its own thresholds on the observed proxy histories gives the same first trigger in 16 of 16 blocks. Nine reached the mandatory last slot. This offline calculation adds no seventh training arm. The FP8 control can change later model states and trigger times, so it cannot isolate the effect of precision at a fixed history.
 
