@@ -136,6 +136,8 @@ expected_authors = [
     ('Tao', 'Chaofan', 'The University of Hong Kong'),
     ('Wang', 'Xin', 'The Ohio State University'),
     ('Wan', 'Zhongwei', 'The Ohio State University'),
+    ('Li', 'Zhen', 'The Hong Kong Polytechnic University'),
+    ('Zhang', 'Yiming', 'The Hong Kong Polytechnic University'),
     ('Tan', 'Jianchao', 'Meituan Longcat Team'),
     ('Zhang', 'Kefeng', 'Meituan Longcat Team'),
     ('Xie', 'Yuchen', 'Meituan Longcat Team'),

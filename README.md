@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  Zunhai Su<sup>1,†,*</sup> · Wei Wu<sup>2,†</sup> · Yifan Zhang<sup>2,†</sup> · Chao Zhang<sup>2</sup><br>
-  Yuxuan Sun<sup>2</sup> · Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup><br>
-  Xin Wang<sup>3</sup> · Zhongwei Wan<sup>3</sup> · Jianchao Tan<sup>2</sup> · Kefeng Zhang<sup>2</sup><br>
+  Zunhai Su<sup>1,†,*</sup> · Wei Wu<sup>2,†</sup> · Yifan Zhang<sup>2,†</sup> · Chao Zhang<sup>2</sup> · Yuxuan Sun<sup>2</sup><br>
+  Jing Xiong<sup>1</sup> · Hengyuan Zhang<sup>1</sup> · Chaofan Tao<sup>1</sup> · Xin Wang<sup>3</sup> · Zhongwei Wan<sup>3</sup><br>
+  Zhen Li<sup>4</sup> · Yiming Zhang<sup>4</sup> · Jianchao Tan<sup>2</sup> · Kefeng Zhang<sup>2</sup><br>
   Yuchen Xie<sup>2</sup> · Yik-Chung Wu<sup>1</sup> · Hongxia Yang<sup>4</sup> · Ngai Wong<sup>1,*</sup><br>
   <sup>1</sup>The University of Hong Kong &nbsp;·&nbsp; <sup>2</sup>Meituan Longcat Team<br>
   <sup>3</sup>The Ohio State University &nbsp;·&nbsp; <sup>4</sup>The Hong Kong Polytechnic University<br>
@@ -306,7 +306,7 @@ Use the citation below or GitHub's **Cite this repository** control, which uses 
 ```bibtex
 @misc{su2026trainingrollout,
   title  = {Training--Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey},
-  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Wang, Xin and Wan, Zhongwei and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
+  author = {Su, Zunhai and Wu, Wei and Zhang, Yifan and Zhang, Chao and Sun, Yuxuan and Xiong, Jing and Zhang, Hengyuan and Tao, Chaofan and Wang, Xin and Wan, Zhongwei and Li, Zhen and Zhang, Yiming and Tan, Jianchao and Zhang, Kefeng and Xie, Yuchen and Wu, Yik-Chung and Yang, Hongxia and Wong, Ngai},
   year   = {2026},
   url    = {https://github.com/ZunhaiSu/awesome-low-precision-rl}
 }
