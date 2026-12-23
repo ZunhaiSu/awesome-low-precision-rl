@@ -18,8 +18,10 @@
   <a href="Survey.pdf"><strong>Read the survey</strong></a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/ZunhaiSu/awesome-low-precision-rl/main/Survey.pdf">Download PDF</a> &nbsp;·&nbsp;
   <a href="https://www.preprints.org/manuscript/202610.2922">Earlier preprint</a> &nbsp;·&nbsp;
+  <a href="docs/FIGURES.md">Figures</a> &nbsp;·&nbsp;
   <a href="#paired-fp8-replay">FP8 replay</a> &nbsp;·&nbsp;
   <a href="#paired-policy-updates">One-step test</a> &nbsp;·&nbsp;
+  <a href="#online-redraws">Online test</a> &nbsp;·&nbsp;
   <a href="#paper-catalog">Paper catalog</a> &nbsp;·&nbsp;
   <a href="papers/README.md">Reading library</a> &nbsp;·&nbsp;
   <a href="#citation">Cite</a>
@@ -55,7 +57,7 @@ The [survey](Survey.pdf) follows a sampled token from generation to the policy u
 | Which comparisons are missing? | §§3.3 and 5 | [Appendix G, pp. 29–32](Survey.pdf#page=29) · Matched comparisons across nine studies, task weights and system costs |
 | Can we predict how far gradients turn? | [§4.4, Figure 4](Survey.pdf#page=7) | [Appendix H, pp. 33–37](Survey.pdf#page=33) · FP8 replay, held-out errors, virtual updates and batch rankings |
 | Does switching help on new problems? | [§5.1, p. 7](Survey.pdf#page=7) | [Appendix I, pp. 38–39](Survey.pdf#page=38) · Paired fifth updates and accuracy on new GSM8K questions |
-| When is correction worth its cost? | [§6, p. 8](Survey.pdf#page=8) | [Appendix J, p. 40](Survey.pdf#page=40) · Tests of selective correction, communication budgets and sustained learning |
+| When should a batch be redrawn? | [§5.1 and §6](Survey.pdf#page=7) | [Appendix J, p. 40](Survey.pdf#page=40) · Six policies, paired seeds and the timing of BF16 redraws |
 
 ## Taxonomy
 
@@ -116,7 +118,7 @@ We replayed **the same FP8 responses** with fixed advantages and uncapped correc
 At collection, combined clipping suppressed a median **2.8% of tokens** but removed a median **29.9% of the squared logit-gradient norm**. The norm share exceeded the token share in 393 of 403 groups. These [post hoc summaries](Survey.pdf#page=33) give each eligible group one vote across all folds. The pooled rates above give each token one vote. The prediction errors below use held-out questions.
 
 <p align="center">
-  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error, while adding full overlap to an already weighted baseline has little effect."></a>
+  <a href="figures/readme/omega-results.png"><img src="figures/readme/omega-results.png" width="920" alt="The 403 nonzero gradient pairs at 1.7B show scatter between logit and parameter distances. Both weighting schemes reduce held-out error. For ten updates per state, mean rank correlation with the full score is 0.86 for gradient rotation and −0.02 for accuracy gain."></a>
 </p>
 
 **Which tokens matter?** Weighting active tokens by their squared logit-gradient norms gives an overlap Ω equal to the cosine between stacked logit gradients. Shared parameters can rotate these vectors during backpropagation, so we tested whether Ω helps predict the resulting distance. Each row reports held-out mean absolute error after four updates. Lower is better.
@@ -145,7 +147,7 @@ At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω,
 **Would switching rules on the largest predicted rotations improve accuracy?** We ran four updates on each of twelve independent Qwen3-1.7B training streams. Each state supplied ten alternatives for step five. On every batch we applied both clipping rules from the same AdamW state, then drew two BF16 answers per policy on each of 512 new GSM8K questions.
 
 <p align="center">
-  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="Across twelve states, one minus the weighted overlap tracks parameter-gradient rotation more closely than signed accuracy gain. The four intervals for switching gains all include zero."></a>
+  <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="Selecting the largest full score improves on uniform switching at four of twelve states. The four intervals for mean switching gains all include zero."></a>
 </p>
 
 **Which scores locate large gradient rotations?** We ranked the ten alternatives within each state by each diagnostic and compared those ranks with the cosine distance between the two full parameter gradients before AdamW. The following correlations average across the twelve states.
@@ -165,7 +167,21 @@ In this [post hoc comparison of eleven diagnostics](Survey.pdf#page=38), the ful
 
 For the decision test, we used separate clipping on one batch in ten and combined clipping on the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
 
-[Figure 21 and Table 26 · Gradient rotation](Survey.pdf#page=38) · [Table 27 · Gain per decision and sensitivity](Survey.pdf#page=39)
+[Figure 21 and Table 26 · Switching gains and gradient rankings](Survey.pdf#page=38) · [Table 27 · Gain per decision and sensitivity](Survey.pdf#page=39)
+
+### Online redraws
+
+**Can the same idea guide a decision during training?** The one-step test chooses a clipping rule for an existing batch. The online test keeps combined clipping fixed and chooses when to generate fresh answers. Each policy that redraws has one replacement in every ten updates.
+
+We trained Qwen3-1.7B for 40 updates with four paired seeds per policy. On 512 new GSM8K questions, timing BF16 redraws by a sampled-token proxy gave **76.93%** single-answer accuracy, compared with **77.34%** for uniform timing. The paired difference was **−0.42 percentage points** with a descriptive 95% interval of **[−1.61, +0.82]**. Only one seed favored proxy timing.
+
+<p align="center">
+  <a href="figures/readme/online-redraws.png"><img src="figures/readme/online-redraws.png" width="930" alt="The proxy waited until the final slot in nine of sixteen blocks. Intervals for its accuracy gain over uniform timing span zero at steps 20 and 40."></a>
+</p>
+
+The proxy gate reached the mandatory final slot in **9 of 16 blocks**. Its threshold left little room for choice in those blocks. The comparison provides no clear evidence of an advantage at this budget. Whether a better calibrated gate would help remains open.
+
+[Figure 22 and Table 28 · Online results](Survey.pdf#page=40) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
 
 ### Choosing a learning rule
 

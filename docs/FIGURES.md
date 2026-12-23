@@ -1,14 +1,64 @@
-# Figures and visual conventions
+# Figures in the survey
 
-The [survey](../Survey.pdf) opens with a [clipping example](../figures/readme/overview.png) and the shares of tokens and squared logit-gradient norm removed at collection (Figure 1) and an [intervention map](../Survey.pdf#page=2) (Figure 2). In the [map](../figures/readme/interventions.png), dots identify components and diamonds mark studies that supply a comparison of two rules under two numerical settings. [Figure 3](../Survey.pdf#page=4) tests how the choice of evaluation tasks affects the preferred rule in QaRL and FourSight. [Figure 4](../Survey.pdf#page=7) relates changes in clipping to the direction of the full parameter gradient on fixed FP8 responses. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms. [Figure 15](../Survey.pdf#page=23) gives the complete set of eleven task comparisons. Figure 16 examines time to target. [Figure 17](../Survey.pdf#page=24) compares [omitting one task and reweighting the suite](../figures/readme/task-sensitivity.png) and [Figure 18](../Survey.pdf#page=30) varies task weights. [Figure 19](../Survey.pdf#page=32) follows selected methods by first release. The standalone SVG gallery retains the earlier numbering.
+[Read the paper](../Survey.pdf) · [Experimental design and controls](EXPERIMENTS.md) · [Institution marks](#timeline-affiliations-and-organization-marks)
 
-[Figure 20](../figures/readme/batch-ranks.png) compares three ways of ranking batches by the disagreement between two hypothetical BF16 updates. Each point above the mean row gives a Spearman correlation across eight batches for one task and seed. Lines connect the switch rate and full distance. The [analysis and controls](../Survey.pdf#page=37) use fixed responses and a shared optimizer state.
+Follow a figure title to open the image, or a page number to read its caption and surrounding argument. The numbers below match the current PDF.
 
-[Figure 21](../figures/readme/rotation-and-reward.png) compares the order of ten candidate batches at each of twelve states. The left panel reports correlations with gradient distance and observed accuracy gain. The right panel reports per-decision gains over random choice when switching on a single batch. [Appendix I](../Survey.pdf#page=38) gives the paired protocol.
 
-In Figure 3, a solid line connects the two gains on the full task suite. Each dashed line omits one task from all four configurations. A zero crossing indicates a change in the preferred rule. The label on the FourSight panel flags a margin smaller than the rounding bound. [Table 15](../Survey.pdf#page=29) lists the controls. Figure 17 asks a separate question about performance relative to BF16.
+## The main argument
 
-In [Figure 4](../figures/readme/omega-results.png), the left panel includes 403 nonzero gradient pairs at 1.7B. On the right, each point measures the reduction in held-out prediction error from adding a feature. Positive values favor the extra feature. The dashed line marks the prespecified practical margin of 0.01. The intervals resample questions within tasks, keeping both trajectories and the predictors fixed.
+| Figure | Page | What to look for |
+|:--|:--:|:--|
+| [1. One token, two clipping rules](../figures/readme/overview.png) | [1](../Survey.pdf#page=1) | Highlighted probabilities feed into the same surrogate. The lower panel compares the fractions of tokens and squared logit-gradient norm removed at collection. |
+| [2. Four types of intervention](../figures/readme/interventions.png) | [2](../Survey.pdf#page=2) | Read across a row to see which operations a study combines. Diamonds identify studies with matched comparisons in Table 15. |
+| [3. When the preferred rule changes](../figures/readme/decision.png) | [4](../Survey.pdf#page=4) | Only QaRL crosses zero after every single-task omission. The protected FourSight margin lies within rounding error. |
+| [4. From gradient rotation to accuracy](../figures/readme/omega-results.png) | [7](../Survey.pdf#page=7) | The first two panels use replayed gradients. The last ranks ten real updates per state. Gradient rotation and signed accuracy gain lead to different rankings. |
+
+## Mechanisms and measurements
+
+| Figure | Page | What to look for |
+|:--|:--:|:--|
+| [5. Mechanisms across 32 studies](../figures/readme/taxonomy.png) | [12](../Survey.pdf#page=12) | Each branch lists the studies introducing or varying that operation. A study can appear under several branches. |
+| [6. Timing the comparison](../figures/readme/measurement.png) | [16](../Survey.pdf#page=16) | At fixed weights we can isolate an execution gap. After an update the measured difference can also reflect policy movement. |
+| [7. Two decompositions of a ratio](../figures/readme/ratios.png) | [16](../Survey.pdf#page=16) | The sampling checkpoint identifies the source of the gap. The proximal anchor determines what the loss constrains. |
+| [8. Prefix probabilities](../figures/readme/prefixes.png) | [16](../Survey.pdf#page=16) | Equal conditional probabilities at the second step can mask unequal probabilities for complete responses. |
+
+## Worked examples
+
+| Figure | Page | What to look for |
+|:--|:--:|:--|
+| [9. From rollout to policy update](../figures/readme/learning-loop.png) | [17](../Survey.pdf#page=17) | The worked example follows a token with a combined ratio of 1.30 and a proximal ratio of 1.00. |
+| [10. Rounding across a threshold](../figures/readme/rounding.png) | [17](../Survey.pdf#page=17) | Matching the sampler eliminates the path gap while raising the learner’s reconstruction error. |
+| [11. Visibility of a weight update](../figures/readme/quantization.png) | [17](../Survey.pdf#page=17) | Only the smaller of two example updates crosses a quantization boundary. |
+| [12. Clipping and the advantage sign](../figures/readme/clipping.png) | [18](../Survey.pdf#page=18) | The advantage sign determines which tail has zero slope. |
+| [13. Capping and clipping](../figures/readme/operators.png) | [18](../Survey.pdf#page=18) | At the same threshold, capping preserves a nonzero score coefficient while surrogate clipping can remove it. |
+| [14. Centering the score](../figures/readme/centering.png) | [18](../Survey.pdf#page=18) | Subtracting the conditional mean shifts both scores, leaving both policies unchanged. |
+
+## Comparing published results
+
+| Figure | Page | What to look for |
+|:--|:--:|:--|
+| [15. Task omissions across eleven comparisons](../figures/readme/task-omissions.png) | [23](../Survey.pdf#page=23) | The upper panel shows the range after leaving out one task. The lower panel follows individual omissions for three models. |
+| [16. Time to a target score](../figures/readme/time-to-target.png) | [23](../Survey.pdf#page=23) | In this example a 20% saving per step disappears if the learner needs 25% more steps. |
+| [17. Sensitivity to the task mix](../figures/readme/task-sensitivity.png) | [24](../Survey.pdf#page=24) | A sector represents an omitted task. The curves show the smallest redistribution of task weight needed for a tie. |
+| [18. Tasks or individual problems](../figures/readme/task-weights.png) | [30](../Survey.pdf#page=30) | The same three KV4-RL comparisons give opposite signs under two evaluation populations. |
+| [19. Timeline of selected studies](../figures/readme/timeline.png) | [32](../Survey.pdf#page=32) | Each entry shows one operation and up to three affiliations. The ordering follows first release. |
+
+## From replay to real updates
+
+| Figure | Page | What to look for |
+|:--|:--:|:--|
+| [20. Ranking virtual updates](../figures/readme/batch-ranks.png) | [37](../Survey.pdf#page=37) | Each row compares eight batches from one task and seed. The target is disagreement between two hypothetical BF16 weight increments. |
+| [21. Accuracy gain from switching](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The left panel shows 12 state-level gains for the full score. The right compares four selection rules against uniform choice, with crossed 95% intervals. |
+| [22. Timing online redraws](../figures/readme/online-redraws.png) | [40](../Survey.pdf#page=40) | Each row records 16 redraws. The paired accuracy differences compare proxy and uniform timing at the same BF16 redraw budget. |
+
+### Reading the three experimental comparisons
+
+**Figure 4** uses a diagonal for equal distances and a vertical dashed line for a decrease of 0.01 in prediction error. The intervals in panel b condition on the fitted predictors and the observed trajectories. Panel c changes the unit of analysis. Each row summarizes ten candidate fifth updates from a single state.
+
+**Figure 21** compares choosing one of those ten batches by score with choosing uniformly. Each left-hand bar is the difference for one state, divided by ten to express it per decision. The intervals on the right resample states and evaluation questions.
+
+**Figure 22** follows four paired seeds per policy over 40 updates. Each colored cell counts redraws at one position in a ten-step block. Each row sums to sixteen. A gate that reaches the last slot must redraw, so the rightmost counts help interpret how selective each gate could be.
 
 ## Earlier SVG gallery
 
