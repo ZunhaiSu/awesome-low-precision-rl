@@ -50,7 +50,7 @@ Follow a figure title to open the image, or a page number to read its caption an
 |:--|:--:|:--|
 | [20. Ranking virtual updates](../figures/readme/batch-ranks.png) | [37](../Survey.pdf#page=37) | Each row compares eight batches from one task and seed. The target is disagreement between two hypothetical BF16 weight increments. |
 | [21. Accuracy gain from switching](../figures/readme/rotation-and-reward.png) | [38](../Survey.pdf#page=38) | The left panel shows 12 state-level gains for the full score. The right compares four selection rules against uniform choice, with crossed 95% intervals. |
-| [22. Timing online redraws](../figures/readme/online-redraws.png) | [40](../Survey.pdf#page=40) | Each row records 16 redraws. The paired accuracy differences compare proxy and uniform timing at the same BF16 redraw budget. |
+| [22. Matched precision and online accuracy](../figures/readme/precision-and-accuracy.png) | [40](../Survey.pdf#page=40) | Panel a compares gradients within each batch. Panel b compares the accuracy of policies that train on different answers. |
 
 ### Reading the three experimental comparisons
 
@@ -58,7 +58,9 @@ Follow a figure title to open the image, or a page number to read its caption an
 
 **Figure 21** compares choosing one of those ten batches by score with choosing uniformly. Each left-hand bar is the difference for one state, divided by ten to express it per decision. The intervals on the right resample states and evaluation questions.
 
-**Figure 22** follows four paired seeds per policy over 40 updates. Each colored cell counts redraws at one position in a ten-step block. Each row sums to sixteen. A gate that reaches the last slot must redraw, so the rightmost counts help interpret how selective each gate could be.
+**Figure 22** pairs fresh FP8 and BF16 draws at 48 observed intervention points. The height of a bar measures the distance between two clipping gradients on the same responses. The paired-seed plot measures a different quantity, the accuracy of proxy-timed BF16 redraws minus the accuracy of each alternative policy after 40 updates.
+
+**Table 29** shows where each policy spent its 16 replacements. The [timing breakdown](../figures/readme/online-redraws.png) also shows the exploratory step-20 comparison. Uniform timing schedules its slot in advance. A gate that reaches the last slot has no remaining choice.
 
 ## Earlier SVG gallery
 

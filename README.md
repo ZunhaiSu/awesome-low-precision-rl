@@ -167,21 +167,25 @@ In this [post hoc comparison of eleven diagnostics](Survey.pdf#page=38), the ful
 
 For the decision test, we used separate clipping on one batch in ten and combined clipping on the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
 
-[Figure 21 and Table 26 · Switching gains and gradient rankings](Survey.pdf#page=38) · [Table 27 · Gain per decision and sensitivity](Survey.pdf#page=39)
+**Could a better estimate of rotation solve the problem?** In a post hoc check, we picked the largest *measured* gradient distance at each state. Among 12,288 paired answers, 291 went from wrong to right and 290 went from right to wrong. Relative to a uniform switch, the gain was +0.006 percentage points per decision [−0.057, +0.068]. This check reuses the original batches.
+
+[Figure 21 and Table 26 · Switching gains and gradient rankings](Survey.pdf#page=38) · [Tables 27–28 · Switching and token concentration](Survey.pdf#page=39)
 
 ### Online redraws
 
 **Can the same idea guide a decision during training?** The one-step test chooses a clipping rule for an existing batch. The online test keeps combined clipping fixed and chooses when to generate fresh answers. Each policy that redraws has one replacement in every ten updates.
 
-We trained Qwen3-1.7B for 40 updates with four paired seeds per policy. On 512 new GSM8K questions, timing BF16 redraws by a sampled-token proxy gave **76.93%** single-answer accuracy, compared with **77.34%** for uniform timing. The paired difference was **−0.42 percentage points** with a descriptive 95% interval of **[−1.61, +0.82]**. Only one seed favored proxy timing.
+**What did higher precision change?** At 16 proxy-selected slots, the mean distance between the two clipping gradients was 0.533 on the original FP8 responses. With fresh draws at the same state, it was **0.443 for FP8 and 0.090 for BF16**. It fell in 14 of 16 pairs. Each distance compares clipping rules on the same batch of answers.
 
 <p align="center">
-  <a href="figures/readme/online-redraws.png"><img src="figures/readme/online-redraws.png" width="930" alt="The proxy waited until the final slot in nine of sixteen blocks. Intervals for its accuracy gain over uniform timing span zero at steps 20 and 40."></a>
+  <a href="figures/readme/precision-and-accuracy.png"><img src="figures/readme/precision-and-accuracy.png" width="940" alt="Matched redraws reduce gradient distance under all three timing rules. In the online test, just one of four seeds favors proxy timing over uniform timing of BF16 redraws."></a>
 </p>
+
+**Did targeting help?** We trained Qwen3-1.7B for 40 updates with four paired seeds per policy. On 512 new GSM8K questions, timing BF16 redraws by a sampled-token proxy gave **76.93%** single-answer accuracy, compared with **77.34%** for uniform timing. The paired difference was **−0.42 percentage points** with a descriptive 95% interval of **[−1.61, +0.82]**. Only one seed favored proxy timing.
 
 The proxy gate reached the mandatory final slot in **9 of 16 blocks**. Its threshold left little room for choice in those blocks. The comparison provides no clear evidence of an advantage at this budget. Whether a better calibrated gate would help remains open.
 
-[Figure 22 and Table 28 · Online results](Survey.pdf#page=40) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
+[Figure 22 and Table 29 · Online results](Survey.pdf#page=40) · [Six policies, scorer sensitivity and follow-up tests](docs/EXPERIMENTS.md)
 
 ### Choosing a learning rule
 

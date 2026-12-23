@@ -10,6 +10,36 @@
 
 The full overlap uses the vocabulary distribution. The online gate uses the sampled-token approximation. The online and one-step evaluations use disjoint sets of 512 GSM8K questions.
 
+## Why a large change can have a small signed gain
+
+We reused the 120 candidate fifth updates in two exploratory checks. Both concern switching clipping rules. No batch was regenerated in these checks.
+
+| Measure | Largest 1 − Ω in each state | Other candidates |
+|:--|--:|--:|
+| Batches | 12 | 108 |
+| Active tokens with different clipping masks | 3.166% | 3.215% |
+| Median largest-token share | 85.36% | 25.21% |
+| Mean parameter-gradient cosine distance | 0.824 | 0.348 |
+| Paired answers with different correctness | 4.58% | 4.70% |
+
+The largest-token share divides the largest squared logit-gradient contribution by the sum over tokens with different masks. It describes the stacked **logit** gradient difference. Shared model parameters can combine those contributions differently.
+
+Choosing the largest measured parameter-gradient distance instead of estimating it gave a mean within-state rank correlation of +0.013 with signed accuracy gain. The selected updates corrected 291 answers and lost 290 correct answers. Their gain over a uniformly chosen switch was +0.006 percentage points per decision [−0.057, +0.068]. Rankings of gains varied across the two draws. This check gives no upper bound on the performance of other selectors. [Tables 27 and 28](../Survey.pdf#page=39) distinguish the primary test from the exploratory comparisons.
+
+## Matched redraws
+
+[![Matched gradient distances and online accuracy after forty updates](../figures/readme/precision-and-accuracy.png)](../Survey.pdf#page=40)
+
+At each intervention, we held the learner, frozen sampler and questions fixed. Fresh FP8 and BF16 samples shared a new stream of Gumbel draws. Each supplied its own answers, log probabilities and advantages. We computed the cosine distance D between combined and separate clipping gradients within that batch. Only the BF16 redraw advanced these training paths.
+
+| Selection rule | Original FP8 | Fresh FP8 | Fresh BF16 | BF16 minus fresh FP8 | Decreases |
+|:--|--:|--:|--:|--:|--:|
+| Uniform | 0.3371 | 0.3489 | 0.0921 | −0.2567 | 14/16 |
+| Mean absolute log gap | 0.4734 | 0.4131 | 0.1035 | −0.3095 | 16/16 |
+| Sampled-token proxy | 0.5329 | 0.4432 | 0.0902 | −0.3530 | 14/16 |
+
+Under proxy selection, another FP8 draw already reduced mean D by 0.0897. Comparing the two fresh draws isolates the local contrast at matched states. The mean absolute log gap fell from 0.04706 to 0.00786 and branch disagreement from 3.44% to 0.69% of active tokens. Each row conditions on the states that policy visited. The rows cannot rank the three timing rules.
+
 ## Online selection
 
 All six policies start from the same Qwen3-1.7B weights. Each pair shares question order and random streams within a seed. The fixed policies use their original FP8 batches. Every redraw policy uses combined clipping, regenerates all answers for the selected batch from the same frozen weights, and recomputes advantages. The four redraw policies each spent 16 replacements across four seeds.
@@ -27,7 +57,7 @@ Training times include the common diagnostic overhead and discarded responses. C
 
 [![Redraw positions and accuracy gains across paired seeds](../figures/readme/online-redraws.png)](../Survey.pdf#page=40)
 
-**Trigger calibration.** With *r* positions remaining, the gate compares its score with the 1 − 1/*r* quantile of 40 pilot batches. Every block that reaches slot ten must use its remaining redraw. The FP8 control can change later model states and trigger times, so it cannot isolate the effect of precision at a fixed history.
+**Trigger calibration.** With *r* positions remaining, the gate compares its score with the 1 − 1/*r* quantile of 40 pilot batches. Every block that reaches slot ten must use its remaining redraw. Replaying the full-vocabulary score with its own thresholds on the observed proxy histories gives the same first trigger in 16 of 16 blocks. Nine reached the mandatory last slot. This offline calculation adds no seventh training arm. The FP8 control can change later model states and trigger times, so it cannot isolate the effect of precision at a fixed history.
 
 **Primary contrast.** For BF16 redraws, proxy timing minus uniform timing was −0.415 points at step 40. The four seed differences were −1.07, −0.15, −1.12 and +0.68 points. A crossed bootstrap resampling seeds and questions gave a descriptive 95% interval of [−1.611, +0.818]. The step-20 estimate was +0.55 [−0.66, +1.64]. Four seeds leave substantial uncertainty.
 
