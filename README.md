@@ -148,11 +148,24 @@ At 1.7B the mean within-stratum Spearman correlation was **0.375** for 1 − Ω,
   <a href="figures/readme/rotation-and-reward.png"><img src="figures/readme/rotation-and-reward.png" width="930" alt="Across twelve states, one minus the weighted overlap tracks parameter-gradient rotation more closely than signed accuracy gain. The four intervals for switching gains all include zero."></a>
 </p>
 
-Within each state we ranked ten batches by 1 − Ω. The mean Spearman correlation was **0.86** with gradient distance and **−0.02** with observed accuracy gain from switching to separate clipping. These correlations describe the rankings.
+**Which scores locate large gradient rotations?** We ranked the ten alternatives within each state by each diagnostic and compared those ranks with the cosine distance between the two full parameter gradients before AdamW. The following correlations average across the twelve states.
+
+| Batch diagnostic | Mean Spearman correlation with gradient distance |
+|---|---:|
+| Mean absolute log gap | 0.166 |
+| Fraction of tokens switching clipping branch | 0.122 |
+| Unweighted overlap distance | 0.121 |
+| Squared coefficient weights | 0.549 |
+| Sampled-token proxy distance | 0.844 |
+| Full distance (1 − Ω) | 0.859 |
+
+In this [post hoc comparison of eleven diagnostics](Survey.pdf#page=38), the full and sampled-token distances selected the same batch at 11 of 12 states. Their mean correlation difference was **+0.014** before rounding, with a paired 95% interval of **[−0.006, +0.031]** from resampling states. The extra value of the full vocabulary is uncertain.
+
+**Does a large rotation favor separate clipping?** For the observed accuracy gain from switching, the mean rank correlation with 1 − Ω was **−0.023**. The sign of that gain reverses when we exchange the rules. The gradient distance stays the same.
 
 For the decision test, we used separate clipping on one batch in ten and combined clipping on the other nine. Selecting the largest 1 − Ω changed accuracy by **−0.036 percentage points per decision** relative to choosing uniformly. The approximate 95% interval **[−0.097, +0.026]** includes zero and excludes the prespecified gain of 0.10 points. The interval accounts for shared evaluation questions and the twelve starting states. This comparison covers alternative single updates. It leaves sustained training gains open.
 
-[Protocol and figure](Survey.pdf#page=38) · [Gain per decision, alternative selectors and sensitivity](Survey.pdf#page=39)
+[Figure 21 and Table 26 · Gradient rotation](Survey.pdf#page=38) · [Table 27 · Gain per decision and sensitivity](Survey.pdf#page=39)
 
 ### Choosing a learning rule
 
