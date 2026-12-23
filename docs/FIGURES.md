@@ -1,8 +1,8 @@
 # Figures and visual conventions
 
-The [survey](../Survey.pdf) opens with a token-level example (Figure 1) and a [timeline of selected methods](../Survey.pdf#page=2) (Figure 2). Figures 3–4 examine training configurations and sensitivity to task selection. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms, Figures 15–16 show task scores and training time, and Figure 17 examines task weights. The standalone SVG gallery below retains the earlier report’s numbering.
+The [survey](../Survey.pdf) opens with a token-level example (Figure 1) and a [timeline of selected methods](../Survey.pdf#page=2) (Figure 2). [Figure 3](../Survey.pdf#page=4) tests how the choice of evaluation tasks affects the preferred rule in QaRL and FourSight. [Figure 4](../Survey.pdf#page=7) shows how the mean changes when one task is omitted from each evaluation suite. [Figure 5](../Survey.pdf#page=12) maps all 32 studies to the four intervention classes. Figures 6–14 illustrate mechanisms. [Figure 15](../Survey.pdf#page=23) gives the complete set of eleven task comparisons. Figures 16 and 17 examine time to target and task weights. The standalone SVG gallery below retains the earlier report’s numbering.
 
-The figures separate field organization, learning mechanisms, measurement practice, evidence, and system cost. Constructed examples illustrate analytical properties; published observations retain their source conditions.
+In Figure 3, a solid line connects the two gains on the full task suite. Each dashed line omits one task from all four configurations. A zero crossing indicates a change in the preferred rule. The label on the FourSight panel flags a margin smaller than the rounding bound. [Table 14](../Survey.pdf#page=27) lists the controls. Figure 4 asks a separate question about performance relative to BF16.
 
 | Figure | Purpose | Interpretation |
 |---|---|---|
